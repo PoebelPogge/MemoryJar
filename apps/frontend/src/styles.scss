@@ -1,0 +1,217 @@
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+$forest-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: dark,
+      primary: mat.$yellow-palette,
+      tertiary: mat.$green-palette,
+    ),
+    density: (
+      scale: 0,
+    ),
+  )
+);
+
+:root {
+  /* Zauberwald Farbpalette (inspiriert vom Referenzbild) */
+  --forest-night: #07120b;
+  --forest-deep: #0d1f15;
+  --forest-canopy: #163020;
+  --forest-moss: #23472f;
+  --forest-fern: #376846;
+
+  --wood-dark: #2c1d12;
+  --wood-plaque: #5b3d24;
+  --wood-rim: #8b623d;
+
+  --firefly-core: #fff6d1;
+  --firefly-gold: #ffe082;
+  --firefly-amber: #ffca28;
+  --firefly-warm: #ffb300;
+
+  --parchment-light: #fdf5e2;
+  --parchment-warm: #f4e3be;
+  --parchment-ink: #2c2013;
+
+  --glass-surface: rgba(20, 42, 28, 0.56);
+  --glass-surface-strong: rgba(15, 33, 22, 0.84);
+  --glass-highlight: rgba(255, 232, 163, 0.11);
+  --glass-border: rgba(255, 224, 130, 0.28);
+  --glass-border-strong: rgba(255, 224, 130, 0.55);
+
+  --text-primary: #f7f3e6;
+  --text-secondary: #c9d8c5;
+  --text-muted: #8ea68d;
+
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Material 3 Surface Overrides für harmonische Wald-Ästhetik */
+  --mat-bottom-sheet-container-background-color: #102418;
+  --mat-bottom-sheet-container-text-color: #f7f3e6;
+  --mat-dialog-container-color: #102418;
+  --mat-snack-bar-button-color: #ffe082;
+  --mdc-snackbar-container-color: #1b3624;
+  --mdc-snackbar-supporting-text-color: #f7f3e6;
+}
+
+html {
+  @include mat.all-component-themes($forest-theme);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  height: 100dvh;
+  background-color: var(--forest-night);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+/* Verzauberte Glaskarten (wie die schwebenden Highlights im Referenzbild) */
+.enchanted-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 244, 209, 0.1) 0%,
+    rgba(20, 44, 29, 0.62) 48%,
+    rgba(11, 26, 17, 0.78) 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  box-shadow:
+    0 12px 32px rgba(3, 10, 6, 0.55),
+    inset 0 1px 0 rgba(255, 240, 189, 0.25),
+    0 0 22px rgba(255, 202, 40, 0.06);
+}
+
+/* Leuchtender Gold-Button ("+ Moment ins Glas") */
+.golden-glow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 238, 178, 0.75);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe082 0%, #ffca28 52%, #f59e0b 100%);
+  color: #241709;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 13px 22px;
+  cursor: pointer;
+  box-shadow:
+    0 6px 22px rgba(255, 193, 7, 0.36),
+    0 0 14px rgba(255, 224, 130, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.forest-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(23, 47, 32, 0.68);
+  color: var(--firefly-gold);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 10px 16px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    background: rgba(35, 71, 47, 0.82);
+    border-color: var(--glass-border-strong);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+/* Angular Material BottomSheet & Dialog Wald-Styling */
+.mat-bottom-sheet-container {
+  border-top-left-radius: 28px !important;
+  border-top-right-radius: 28px !important;
+  border-top: 1px solid var(--glass-border-strong);
+  background: linear-gradient(180deg, #163020 0%, #0b1910 100%) !important;
+  box-shadow:
+    0 -12px 40px rgba(0, 0, 0, 0.7),
+    0 -2px 24px rgba(255, 213, 79, 0.12) !important;
+  max-width: 520px !important;
+  width: 100vw !important;
+  padding: 18px 20px calc(22px + env(safe-area-inset-bottom)) !important;
+}
+
+.mdc-dialog__surface {
+  border-radius: 24px !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  background: linear-gradient(165deg, #173222 0%, #0b1910 100%) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75) !important;
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__surface {
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 224, 130, 0.38) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Dezente Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 224, 130, 0.22);
+  border-radius: 999px;
+}
