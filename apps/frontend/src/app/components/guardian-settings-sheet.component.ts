@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { APP_VERSION } from '@memoryjar/shared-types';
 import { AuthService } from '../core/auth.service';
 import { ForestStoreService } from '../core/forest-store.service';
 import { PushNotificationService } from '../core/push-notification.service';
@@ -195,6 +196,8 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
             }
           </section>
         }
+
+        <div class="sheet-version">MemoryJar v{{ version }}</div>
       </div>
     </div>
   `,
@@ -422,10 +425,21 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
         font-size: 0.82rem;
         cursor: pointer;
       }
+
+      .sheet-version {
+        text-align: center;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
+        opacity: 0.45;
+        padding: 8px 0 4px;
+        user-select: none;
+      }
     `,
   ],
 })
 export class GuardianSettingsSheetComponent {
+  readonly version = APP_VERSION;
   readonly auth = inject(AuthService);
   readonly store = inject(ForestStoreService);
   private readonly router = inject(Router);

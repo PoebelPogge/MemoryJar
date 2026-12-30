@@ -1,6 +1,7 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { APP_VERSION } from '@memoryjar/shared-types';
 import { DatabaseModule } from './database/database.module';
 import { EncryptionModule } from './encryption/encryption.module';
 import { AuthModule } from './auth/auth.module';
@@ -12,7 +13,12 @@ import { AdminModule } from './admin/admin.module';
 export class HealthController {
   @Get()
   check() {
-    return { status: 'ok', service: 'memoryjar-backend', timestamp: new Date().toISOString() };
+    return {
+      status: 'ok',
+      service: 'memoryjar-backend',
+      version: APP_VERSION,
+      timestamp: new Date().toISOString(),
+    };
   }
 }
 
