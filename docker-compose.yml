@@ -8,7 +8,7 @@ services:
       - forest_internal
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/poebelpogge/memoryjar-backend:0.1.0}
+    image: ${BACKEND_IMAGE:-ghcr.io/poebelpogge/memoryjar-backend:1.0.0}
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
@@ -35,7 +35,7 @@ services:
       - forest_internal
 
   frontend:
-    image: ${FRONTEND_IMAGE:-ghcr.io/poebelpogge/memoryjar-frontend:0.1.0}
+    image: ${FRONTEND_IMAGE:-ghcr.io/poebelpogge/memoryjar-frontend:1.0.0}
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile

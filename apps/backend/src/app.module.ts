@@ -6,6 +6,7 @@ import { EncryptionModule } from './encryption/encryption.module';
 import { AuthModule } from './auth/auth.module';
 import { PushModule } from './push/push.module';
 import { JarsModule } from './jars/jars.module';
+import { AdminModule } from './admin/admin.module';
 
 @Controller('health')
 export class HealthController {
@@ -24,6 +25,7 @@ export class HealthController {
     AuthModule,
     PushModule,
     JarsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
 })

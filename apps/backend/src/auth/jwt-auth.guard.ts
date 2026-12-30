@@ -1,17 +1,22 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { User, UserDocument } from '../schemas/user.schema';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -25,9 +30,27 @@ export class JwtAuthGuard implements CanActivate {
       const secret =
         this.configService.get<string>('JWT_SECRET') || 'memoryjar-dev-jwt-secret-change-me';
       const payload = await this.jwtService.verifyAsync<{ sub: string }>(token, { secret });
-      request.user = { userId: payload.sub };
+
+      const user = await this.userModel.findById(payload.sub).select('role isActive');
+      if (!user) {
+        throw new UnauthorizedException('Deine Sitzung ist ungültig oder der Benutzer existiert nicht mehr.');
+      }
+
+      if (user.isActive === false) {
+        throw new ForbiddenException(
+          'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+        );
+      }
+
+      request.user = {
+        userId: payload.sub,
+        role: user.role || 'user',
+      };
       return true;
-    } catch {
+    } catch (err) {
+      if (err instanceof ForbiddenException) {
+        throw err;
+      }
       throw new UnauthorizedException('Deine Sitzung ist abgelaufen oder ungültig.');
     }
   }

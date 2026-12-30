@@ -31,6 +31,12 @@ export class User {
   @Prop({ default: false })
   isEmailVerified!: boolean;
 
+  @Prop({ type: String, enum: ['user', 'moderator', 'admin'], default: 'user' })
+  role!: 'user' | 'moderator' | 'admin';
+
+  @Prop({ default: true })
+  isActive!: boolean;
+
   @Prop()
   magicLinkTokenHash?: string;
 

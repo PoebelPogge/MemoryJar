@@ -1,7 +1,9 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { UserRole } from '@memoryjar/shared-types';
 
 export interface AuthenticatedUser {
   userId: string;
+  role: UserRole;
 }
 
 export const CurrentUser = createParamDecorator(

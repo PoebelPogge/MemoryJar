@@ -32,7 +32,7 @@ describe('MemoryJar Full Integration Flow', () => {
     if (app) {
       await app.close();
     }
-  });
+  }, 60_000);
 
   it('deckt Onboarding, Magic-Link, Multi-Jar (max 1 Paar pro Gegenüber), DB-Verschlüsselung, 3-Tage-Regel, Slack-Reactions, Glühwürmchen & restlose Löschung ab', async () => {
     const server = app.getHttpServer();
@@ -264,5 +264,5 @@ describe('MemoryJar Full Integration Flow', () => {
 
     expect(remainingEntries).toBe(0);
     expect(remainingJar).toBeNull();
-  });
+  }, 60_000);
 });

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -33,6 +34,27 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
+  private isAdminEmail(email?: string): boolean {
+    if (!email) return false;
+    const adminEmailsConfig =
+      this.configService.get<string>('ADMIN_EMAILS') ||
+      this.configService.get<string>('ADMIN_EMAIL') ||
+      '';
+    const list = adminEmailsConfig
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    return list.includes(email.trim().toLowerCase());
+  }
+
+  private async shouldAssignAdminRole(email?: string): Promise<boolean> {
+    if (this.isAdminEmail(email)) {
+      return true;
+    }
+    const adminCount = await this.userModel.countDocuments({ role: 'admin' });
+    return adminCount === 0;
+  }
+
   toUserProfile(doc: UserDocument): UserProfile {
     return {
       id: doc._id.toString(),
@@ -40,6 +62,8 @@ export class AuthService {
       avatarEmoji: doc.avatarEmoji || '🦊',
       email: doc.email,
       isEmailVerified: Boolean(doc.isEmailVerified),
+      role: doc.role || 'user',
+      isActive: doc.isActive !== false,
       reminderSettings: {
         enabled: Boolean(doc.reminderSettings?.enabled),
         time: doc.reminderSettings?.time || '20:30',
@@ -73,10 +97,13 @@ export class AuthService {
       FOREST_SPIRITS[Math.floor(Math.random() * FOREST_SPIRITS.length)];
     const timezone = dto.timezone?.trim() || 'Europe/Berlin';
 
+    const isFirstAdmin = await this.shouldAssignAdminRole();
     const user = await this.userModel.create({
       displayName,
       avatarEmoji,
       isEmailVerified: false,
+      role: isFirstAdmin ? 'admin' : 'user',
+      isActive: true,
       reminderSettings: {
         enabled: false,
         time: '20:30',
@@ -91,6 +118,15 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) {
       throw new NotFoundException('Nutzerprofil nicht gefunden.');
+    }
+    if (user.isActive === false) {
+      throw new ForbiddenException(
+        'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+      );
+    }
+    if (user.email && this.isAdminEmail(user.email) && user.role !== 'admin') {
+      user.role = 'admin';
+      await user.save();
     }
     return this.toUserProfile(user);
   }
@@ -143,10 +179,21 @@ export class AuthService {
 
     let targetUser = await this.userModel.findOne({ email });
 
+    if (targetUser && targetUser.isActive === false) {
+      throw new ForbiddenException(
+        'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+      );
+    }
+
     if (!targetUser && currentUserId) {
       // Aktuelle anonyme Session mit dieser E-Mail verknüpfen
       targetUser = await this.userModel.findById(currentUserId);
       if (targetUser) {
+        if (targetUser.isActive === false) {
+          throw new ForbiddenException(
+            'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+          );
+        }
         targetUser.email = email;
       }
     }
@@ -156,12 +203,17 @@ export class AuthService {
       const fallbackName = (dto.displayName || email.split('@')[0] || 'Waldfreund')
         .trim()
         .slice(0, 40);
+      const isFirstAdmin = await this.shouldAssignAdminRole(email);
       targetUser = new this.userModel({
         displayName: fallbackName,
         avatarEmoji: '🦊',
         email,
         isEmailVerified: false,
+        role: isFirstAdmin ? 'admin' : 'user',
+        isActive: true,
       });
+    } else if (this.isAdminEmail(email) && targetUser.role !== 'admin') {
+      targetUser.role = 'admin';
     }
 
     const rawToken = crypto.randomBytes(32).toString('hex');
@@ -204,6 +256,16 @@ export class AuthService {
       throw new UnauthorizedException(
         'Dieser Magic-Link ist abgelaufen oder wurde bereits eingelöst.',
       );
+    }
+
+    if (user.isActive === false) {
+      throw new ForbiddenException(
+        'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+      );
+    }
+
+    if (user.email && this.isAdminEmail(user.email) && user.role !== 'admin') {
+      user.role = 'admin';
     }
 
     user.isEmailVerified = true;

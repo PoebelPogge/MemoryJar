@@ -5,6 +5,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -133,6 +134,28 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
             }
           }
         </section>
+
+        <!-- 4. Waldwache / Admin- & Moderationsbereich -->
+        @if (auth.canAccessAdmin()) {
+          <section class="settings-block admin-shortcut-block">
+            <div class="row-between">
+              <div>
+                <h3>🛡️ Waldwache & Moderation</h3>
+                <p class="hint">
+                  Nutzer verwalten, Moderatoren ernennen, Konten deaktivieren oder löschen.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="golden-glow-btn mt-8 full-width"
+              (click)="openAdminConsole()"
+            >
+              <span class="material-symbols-rounded">admin_panel_settings</span>
+              <span>Nutzerverwaltung öffnen</span>
+            </button>
+          </section>
+        }
 
         <!-- 4. Aktuelles Erinnerungsglas verwalten / restlos auflösen (Option B) -->
         @if (store.activeJar(); as activeJar) {
@@ -324,6 +347,17 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
         color: #a7f3d0;
       }
 
+      .admin-shortcut-block {
+        border-color: rgba(255, 224, 130, 0.4);
+        background: rgba(25, 45, 30, 0.5);
+
+        .full-width {
+          width: 100%;
+          justify-content: center;
+          gap: 8px;
+        }
+      }
+
       .dev-magic-box {
         margin-top: 10px;
         padding: 10px;
@@ -394,6 +428,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
 export class GuardianSettingsSheetComponent {
   readonly auth = inject(AuthService);
   readonly store = inject(ForestStoreService);
+  private readonly router = inject(Router);
   private readonly pushService = inject(PushNotificationService);
   private readonly sheetRef = inject(MatBottomSheetRef<GuardianSettingsSheetComponent>);
   private readonly snackBar = inject(MatSnackBar);
@@ -416,6 +451,11 @@ export class GuardianSettingsSheetComponent {
 
   close(): void {
     this.sheetRef.dismiss();
+  }
+
+  openAdminConsole(): void {
+    this.sheetRef.dismiss();
+    this.router.navigate(['/admin']);
   }
 
   async saveProfile(): Promise<void> {

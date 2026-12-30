@@ -8,7 +8,7 @@ services:
       - forest_internal
 
   backend:
-    image: ghcr.io/poebelpogge/memoryjar-backend:${MEMORYJAR_VERSION:-0.1.0}
+    image: ghcr.io/poebelpogge/memoryjar-backend:${MEMORYJAR_VERSION:-1.0.0}
     restart: unless-stopped
     depends_on:
       - mongo
@@ -32,7 +32,7 @@ services:
       - forest_internal
 
   frontend:
-    image: ghcr.io/poebelpogge/memoryjar-frontend:${MEMORYJAR_VERSION:-0.1.0}
+    image: ghcr.io/poebelpogge/memoryjar-frontend:${MEMORYJAR_VERSION:-1.0.0}
     restart: unless-stopped
     depends_on:
       - backend

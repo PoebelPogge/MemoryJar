@@ -25,6 +25,9 @@ export class AuthService {
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
   readonly isAuthenticated = computed(() => Boolean(this.tokenSignal() && this.userSignal()));
+  readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  readonly isModerator = computed(() => this.user()?.role === 'moderator');
+  readonly canAccessAdmin = computed(() => this.isAdmin() || this.isModerator());
 
   private readStoredToken(): string | null {
     try {

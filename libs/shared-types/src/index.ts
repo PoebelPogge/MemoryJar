@@ -36,14 +36,39 @@ export interface ReminderSettings {
   timezone: string;
 }
 
+export type UserRole = 'user' | 'moderator' | 'admin';
+
 export interface UserProfile {
   id: string;
   displayName: string;
   avatarEmoji: string;
   email?: string;
   isEmailVerified: boolean;
+  role: UserRole;
+  isActive: boolean;
   reminderSettings: ReminderSettings;
   createdAt: string;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  displayName: string;
+  avatarEmoji: string;
+  email?: string;
+  isEmailVerified: boolean;
+  role: UserRole;
+  isActive: boolean;
+  jarsCount: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface UpdateUserRoleRequest {
+  role: UserRole;
+}
+
+export interface UpdateUserStatusRequest {
+  isActive: boolean;
 }
 
 export interface AuthSessionResponse {
