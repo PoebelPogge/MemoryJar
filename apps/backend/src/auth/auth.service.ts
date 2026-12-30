@@ -124,9 +124,12 @@ export class AuthService {
         'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
       );
     }
-    if (user.email && this.isAdminEmail(user.email) && user.role !== 'admin') {
-      user.role = 'admin';
-      await user.save();
+    if (user.role !== 'admin') {
+      const adminCount = await this.userModel.countDocuments({ role: 'admin' });
+      if (adminCount === 0 || (user.email && this.isAdminEmail(user.email))) {
+        user.role = 'admin';
+        await user.save();
+      }
     }
     return this.toUserProfile(user);
   }

@@ -31,7 +31,7 @@ export class JwtAuthGuard implements CanActivate {
         this.configService.get<string>('JWT_SECRET') || 'memoryjar-dev-jwt-secret-change-me';
       const payload = await this.jwtService.verifyAsync<{ sub: string }>(token, { secret });
 
-      const user = await this.userModel.findById(payload.sub).select('role isActive');
+      const user = await this.userModel.findById(payload.sub).select('role isActive email');
       if (!user) {
         throw new UnauthorizedException('Deine Sitzung ist ungültig oder der Benutzer existiert nicht mehr.');
       }
@@ -40,6 +40,32 @@ export class JwtAuthGuard implements CanActivate {
         throw new ForbiddenException(
           'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
         );
+      }
+
+      // Falls noch kein Admin in der Datenbank existiert oder E-Mail in ADMIN_EMAIL konfiguriert ist:
+      if (user.role !== 'admin') {
+        const adminEmailsConfig =
+          this.configService.get<string>('ADMIN_EMAILS') ||
+          this.configService.get<string>('ADMIN_EMAIL') ||
+          '';
+        const list = adminEmailsConfig
+          .split(',')
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean);
+        const matchesAdminEmail = Boolean(
+          user.email && list.includes(user.email.trim().toLowerCase()),
+        );
+
+        if (matchesAdminEmail) {
+          user.role = 'admin';
+          await this.userModel.updateOne({ _id: user._id }, { $set: { role: 'admin' } });
+        } else {
+          const adminCount = await this.userModel.countDocuments({ role: 'admin' });
+          if (adminCount === 0) {
+            user.role = 'admin';
+            await this.userModel.updateOne({ _id: user._id }, { $set: { role: 'admin' } });
+          }
+        }
       }
 
       request.user = {
