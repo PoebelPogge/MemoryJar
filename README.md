@@ -40,17 +40,27 @@ MemoryJar/
 
 ## 🚀 Self-Hosting mit Docker Compose
 
+### Option A: Vorgefertigte Images aus GitHub Packages (Empfohlen)
+
 1. `.env` anlegen und eigene Schlüssel eintragen:
    ```bash
    cp .env.example .env
    # Sicheren 256-Bit Master-Key & JWT-Secret generieren:
    openssl rand -hex 32
    ```
-2. Container bauen und starten:
+2. Container direkt über die GitHub Packages starten (ohne Quellcode kompilieren zu müssen):
    ```bash
-   docker compose up -d --build
+   docker compose -f docker-compose.prod.yml pull
+   docker compose -f docker-compose.prod.yml up -d
    ```
-3. Die PWA ist anschließend unter `http://localhost:8080` erreichbar (für Web-Push und PWA-Installation auf dem Smartphone hinter einem HTTPS-Reverse-Proxy wie Caddy/Traefik betreiben).
+
+### Option B: Lokal aus dem Quellcode bauen
+
+```bash
+docker compose up -d --build
+```
+
+Die PWA ist anschließend unter `http://localhost:8080` erreichbar (für Web-Push und PWA-Installation auf dem Smartphone hinter einem HTTPS-Reverse-Proxy wie Caddy/Traefik betreiben).
 
 ---
 
