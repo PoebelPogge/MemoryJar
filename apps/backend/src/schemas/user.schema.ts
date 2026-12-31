@@ -41,6 +41,12 @@ export class User {
   magicLinkTokenHash?: string;
 
   @Prop()
+  magicLinkCodeHash?: string;
+
+  @Prop({ default: 0 })
+  magicLinkCodeFailedAttempts?: number;
+
+  @Prop()
   magicLinkExpiresAt?: Date;
 
   @Prop({ type: ReminderSettingsSchema, default: () => ({}) })

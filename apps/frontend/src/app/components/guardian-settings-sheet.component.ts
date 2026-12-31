@@ -108,7 +108,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
             </p>
           } @else {
             <p class="hint">
-              Optional: Hinterlege deine E-Mail, um dich später per Magic-Link (ohne Passwort) auf anderen Geräten anzumelden.
+              Optional: Hinterlege deine E-Mail, um dich später per Magic-Link oder Login-Code (ohne Passwort) auf anderen Geräten anzumelden.
             </p>
             <div class="inline-field mt-8">
               <input
@@ -124,13 +124,49 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
                 [disabled]="!emailInput().trim() || isSendingMagic()"
                 (click)="sendMagicBackupLink()"
               >
-                Magic-Link
+                Link & Code
               </button>
             </div>
-            @if (devMagicPreview()) {
+            @if (magicLinkSent()) {
+              <div class="inline-field mt-8">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="7"
+                  class="forest-input code-input-small"
+                  placeholder="6-stelliger Code"
+                  [ngModel]="magicCodeInput()"
+                  (ngModelChange)="magicCodeInput.set($event)"
+                  (keyup.enter)="verifyMagicCode()"
+                />
+                <button
+                  type="button"
+                  class="golden-glow-btn verify-btn"
+                  [disabled]="!magicCodeInput().trim() || isVerifyingMagicCode()"
+                  (click)="verifyMagicCode()"
+                >
+                  Code bestätigen
+                </button>
+              </div>
+            }
+            @if (devMagicCodePreview() || devMagicPreview()) {
               <div class="dev-magic-box">
-                <span>🧪 Lokaler Self-Hosted Magic-Link (kein SMTP gesetzt):</span>
-                <a [href]="devMagicPreview()!">{{ devMagicPreview() }}</a>
+                @if (devMagicCodePreview()) {
+                  <div class="dev-code-row">
+                    <span>🧪 Test-Code:</span>
+                    <button
+                      type="button"
+                      class="dev-code-badge"
+                      (click)="magicCodeInput.set(devMagicCodePreview()!)"
+                    >
+                      {{ devMagicCodePreview() }} (einfügen)
+                    </button>
+                  </div>
+                }
+                @if (devMagicPreview()) {
+                  <span>🧪 Lokaler Self-Hosted Magic-Link:</span>
+                  <a [href]="devMagicPreview()!">{{ devMagicPreview() }}</a>
+                }
               </div>
             }
           }
@@ -378,6 +414,38 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
         }
       }
 
+      .code-input-small {
+        letter-spacing: 0.18em;
+        font-family: monospace, var(--font-sans);
+        font-weight: 600;
+        text-align: center;
+      }
+
+      .verify-btn {
+        padding: 9px 14px;
+        font-size: 0.82rem;
+        white-space: nowrap;
+      }
+
+      .dev-code-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .dev-code-badge {
+        background: rgba(255, 202, 40, 0.25);
+        border: 1px solid var(--firefly-gold);
+        color: var(--firefly-gold);
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+
       .danger-zone {
         border-color: rgba(248, 113, 113, 0.25);
       }
@@ -458,9 +526,13 @@ export class GuardianSettingsSheetComponent {
   );
   readonly emailInput = signal<string>(this.auth.user()?.email || '');
   readonly devMagicPreview = signal<string | null>(null);
+  readonly devMagicCodePreview = signal<string | null>(null);
+  readonly magicCodeInput = signal<string>('');
+  readonly magicLinkSent = signal<boolean>(false);
 
   readonly isSavingProfile = signal<boolean>(false);
   readonly isSendingMagic = signal<boolean>(false);
+  readonly isVerifyingMagicCode = signal<boolean>(false);
   readonly confirmingDelete = signal<boolean>(false);
 
   close(): void {
@@ -533,8 +605,12 @@ export class GuardianSettingsSheetComponent {
     this.isSendingMagic.set(true);
     try {
       const res = await this.auth.requestMagicLink(email, this.displayName());
+      this.magicLinkSent.set(true);
       if (res.devMagicLinkPreview) {
         this.devMagicPreview.set(res.devMagicLinkPreview);
+      }
+      if (res.devMagicCodePreview) {
+        this.devMagicCodePreview.set(res.devMagicCodePreview);
       }
       this.snackBar.open(res.message, undefined, { duration: 3500 });
     } catch (err: unknown) {
@@ -544,6 +620,31 @@ export class GuardianSettingsSheetComponent {
       this.snackBar.open(msg, 'OK', { duration: 3800 });
     } finally {
       this.isSendingMagic.set(false);
+    }
+  }
+
+  async verifyMagicCode(): Promise<void> {
+    const email = this.emailInput().trim();
+    const code = this.magicCodeInput().trim();
+    if (!email || !code || this.isVerifyingMagicCode()) return;
+
+    this.isVerifyingMagicCode.set(true);
+    try {
+      await this.auth.verifyMagicCode(email, code);
+      this.magicLinkSent.set(false);
+      this.magicCodeInput.set('');
+      this.devMagicPreview.set(null);
+      this.devMagicCodePreview.set(null);
+      this.snackBar.open('✨ E-Mail-Adresse erfolgreich bestätigt!', undefined, {
+        duration: 3000,
+      });
+    } catch (err: unknown) {
+      const msg =
+        (err as { error?: { message?: string } })?.error?.message ||
+        'Login-Code ist ungültig oder abgelaufen.';
+      this.snackBar.open(msg, 'OK', { duration: 3800 });
+    } finally {
+      this.isVerifyingMagicCode.set(false);
     }
   }
 

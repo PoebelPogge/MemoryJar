@@ -222,7 +222,13 @@ export class AuthService {
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
 
+    // 6-stelliger numerischer Login-Code als bequeme manuelle Alternative zum Link
+    const rawCode = crypto.randomInt(100000, 1000000).toString();
+    const codeHash = crypto.createHash('sha256').update(rawCode).digest('hex');
+
     targetUser.magicLinkTokenHash = tokenHash;
+    targetUser.magicLinkCodeHash = codeHash;
+    targetUser.magicLinkCodeFailedAttempts = 0;
     targetUser.magicLinkExpiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 Minuten gültig
     await targetUser.save();
 
@@ -230,15 +236,18 @@ export class AuthService {
       this.configService.get<string>('PUBLIC_APP_URL') || 'http://localhost:4200';
     const magicLinkUrl = `${appBaseUrl.replace(/\/$/, '')}/magic-login?token=${rawToken}`;
 
-    await this.dispatchMagicLinkEmail(email, targetUser.displayName, magicLinkUrl);
+    await this.dispatchMagicLinkEmail(email, targetUser.displayName, magicLinkUrl, rawCode);
 
     const nodeEnv = this.configService.get<string>('NODE_ENV') || 'development';
     const smtpHost = this.configService.get<string>('SMTP_HOST');
 
     return {
-      message: 'Ein magischer Anmelde-Link wurde auf den Weg geschickt.',
+      message: 'Ein magischer Anmelde-Link sowie ein 6-stelliger Code wurden auf den Weg geschickt.',
       ...(nodeEnv !== 'production' && !smtpHost
-        ? { devMagicLinkPreview: magicLinkUrl }
+        ? {
+            devMagicLinkPreview: magicLinkUrl,
+            devMagicCodePreview: rawCode,
+          }
         : {}),
     };
   }
@@ -273,6 +282,70 @@ export class AuthService {
 
     user.isEmailVerified = true;
     user.magicLinkTokenHash = undefined;
+    user.magicLinkCodeHash = undefined;
+    user.magicLinkCodeFailedAttempts = 0;
+    user.magicLinkExpiresAt = undefined;
+    await user.save();
+
+    return this.createSession(user);
+  }
+
+  async verifyMagicCode(rawEmail: string, rawCode: string): Promise<AuthSessionResponse> {
+    const email = (rawEmail || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestException('Bitte gib eine gültige E-Mail-Adresse ein.');
+    }
+
+    const code = (rawCode || '').replace(/\s|-/g, '').trim();
+    if (!code || !/^\d{6}$/.test(code)) {
+      throw new BadRequestException('Der Login-Code muss aus genau 6 Ziffern bestehen.');
+    }
+
+    const user = await this.userModel.findOne({ email });
+
+    if (
+      !user ||
+      !user.magicLinkCodeHash ||
+      !user.magicLinkExpiresAt ||
+      user.magicLinkExpiresAt <= new Date()
+    ) {
+      throw new UnauthorizedException(
+        'Dieser Login-Code ist ungültig oder abgelaufen. Bitte fordere einen neuen an.',
+      );
+    }
+
+    if ((user.magicLinkCodeFailedAttempts || 0) >= 5) {
+      user.magicLinkCodeHash = undefined;
+      user.magicLinkTokenHash = undefined;
+      user.magicLinkExpiresAt = undefined;
+      user.magicLinkCodeFailedAttempts = 0;
+      await user.save();
+      throw new UnauthorizedException(
+        'Zu viele fehlerhafte Versuche. Bitte fordere einen neuen Code an.',
+      );
+    }
+
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+    if (user.magicLinkCodeHash !== codeHash) {
+      user.magicLinkCodeFailedAttempts = (user.magicLinkCodeFailedAttempts || 0) + 1;
+      await user.save();
+      throw new UnauthorizedException('Der eingegebene Code ist nicht korrekt.');
+    }
+
+    if (user.isActive === false) {
+      throw new ForbiddenException(
+        'Dein Benutzerkonto wurde deaktiviert. Bitte wende dich an einen Administrator.',
+      );
+    }
+
+    if (user.email && this.isAdminEmail(user.email) && user.role !== 'admin') {
+      user.role = 'admin';
+    }
+
+    user.isEmailVerified = true;
+    user.magicLinkTokenHash = undefined;
+    user.magicLinkCodeHash = undefined;
+    user.magicLinkCodeFailedAttempts = 0;
     user.magicLinkExpiresAt = undefined;
     await user.save();
 
@@ -283,10 +356,11 @@ export class AuthService {
     email: string,
     displayName: string,
     magicLinkUrl: string,
+    loginCode: string,
   ): Promise<void> {
     const smtpHost = this.configService.get<string>('SMTP_HOST');
     if (!smtpHost) {
-      this.logger.log(`[Magic-Link für ${email}]: ${magicLinkUrl}`);
+      this.logger.log(`[Magic-Link für ${email}]: ${magicLinkUrl} | Code: ${loginCode}`);
       return;
     }
 
@@ -309,7 +383,7 @@ export class AuthService {
       from,
       to: email,
       subject: '✨ Dein magischer Schlüssel zu MemoryJar',
-      text: `Hallo ${displayName},\n\nhier ist dein persönlicher Zugangslink zu deinen Erinnerungsgläsern (30 Minuten gültig):\n\n${magicLinkUrl}\n\nAlles Liebe aus dem Zauberwald!`,
+      text: `Hallo ${displayName},\n\nhier ist dein persönlicher Zugangslink zu deinen Erinnerungsgläsern (30 Minuten gültig):\n\n${magicLinkUrl}\n\nAlternativ kannst du diesen 6-stelligen Login-Code eingeben:\n\n${loginCode}\n\nAlles Liebe aus dem Zauberwald!`,
     });
   }
 }

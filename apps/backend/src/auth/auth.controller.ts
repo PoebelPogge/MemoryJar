@@ -3,6 +3,7 @@ import {
   QuickStartRequest,
   RequestMagicLinkRequest,
   UpdateProfileRequest,
+  VerifyMagicCodeRequest,
   VerifyMagicLinkRequest,
 } from '@memoryjar/shared-types';
 import { AuthService } from './auth.service';
@@ -30,6 +31,11 @@ export class AuthController {
   @Post('auth/verify-magic-link')
   async verifyMagicLink(@Body() body: VerifyMagicLinkRequest) {
     return this.authService.verifyMagicLink(body.token);
+  }
+
+  @Post('auth/verify-magic-code')
+  async verifyMagicCode(@Body() body: VerifyMagicCodeRequest) {
+    return this.authService.verifyMagicCode(body.email, body.code);
   }
 
   @UseGuards(JwtAuthGuard)

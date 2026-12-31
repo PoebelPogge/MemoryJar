@@ -1,7 +1,7 @@
 /**
  * Aktuelle Versionsnummer der Anwendung (SemVer).
  */
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.2.0';
 
 /**
  * Maximale Anzahl an Tagen, die rückwirkend eingetragen oder bearbeitet werden können.
@@ -101,10 +101,16 @@ export interface RequestMagicLinkResponse {
   message: string;
   /** Im Self-Hosted Dev-Modus ohne SMTP optional zurückgegeben zur einfachen Vorschau */
   devMagicLinkPreview?: string;
+  devMagicCodePreview?: string;
 }
 
 export interface VerifyMagicLinkRequest {
   token: string;
+}
+
+export interface VerifyMagicCodeRequest {
+  email: string;
+  code: string;
 }
 
 export interface UpdateProfileRequest {

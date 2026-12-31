@@ -71,6 +71,7 @@ describe('MemoryJar Full Integration Flow', () => {
       .expect(201);
 
     expect(magicReq.body.devMagicLinkPreview).toContain('token=');
+    expect(magicReq.body.devMagicCodePreview).toMatch(/^\d{6}$/);
     const magicToken = new URL(magicReq.body.devMagicLinkPreview).searchParams.get('token');
 
     const magicVerify = await request(server)
@@ -79,6 +80,35 @@ describe('MemoryJar Full Integration Flow', () => {
       .expect(201);
     expect(magicVerify.body.user.email).toBe('ronja@zauberwald.local');
     expect(magicVerify.body.user.isEmailVerified).toBe(true);
+
+    // 2b. Absicherung & Login per manuellem 6-stelligen Login-Code (Alternative zum Link-Klick)
+    const birkMagicReq = await request(server)
+      .post('/api/auth/request-magic-link')
+      .set('Authorization', `Bearer ${birkToken}`)
+      .send({ email: 'birk@zauberwald.local' })
+      .expect(201);
+
+    expect(birkMagicReq.body.devMagicCodePreview).toMatch(/^\d{6}$/);
+
+    // Falscher Code -> 401
+    await request(server)
+      .post('/api/auth/verify-magic-code')
+      .send({ email: 'birk@zauberwald.local', code: '999999' })
+      .expect(401);
+
+    // Korrekter 6-stelliger Code -> 201 + Login
+    const birkCodeVerify = await request(server)
+      .post('/api/auth/verify-magic-code')
+      .send({ email: 'birk@zauberwald.local', code: birkMagicReq.body.devMagicCodePreview })
+      .expect(201);
+    expect(birkCodeVerify.body.user.email).toBe('birk@zauberwald.local');
+    expect(birkCodeVerify.body.user.isEmailVerified).toBe(true);
+
+    // Bereits eingelöster Code kann nicht wiederverwendet werden -> 401
+    await request(server)
+      .post('/api/auth/verify-magic-code')
+      .send({ email: 'birk@zauberwald.local', code: birkMagicReq.body.devMagicCodePreview })
+      .expect(401);
 
     // 3. Ronja erstellt Jar 1 (mit Birk) und Jar 2 (mit Eule) -> beliebig viele Paare erlaubt!
     const jar1Res = await request(server)

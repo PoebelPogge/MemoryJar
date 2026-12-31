@@ -8,6 +8,7 @@ import {
   RequestMagicLinkResponse,
   UpdateProfileRequest,
   UserProfile,
+  VerifyMagicCodeRequest,
 } from '@memoryjar/shared-types';
 import { OfflineStorageService } from './offline-storage.service';
 
@@ -96,6 +97,15 @@ export class AuthService {
   async verifyMagicLink(token: string): Promise<UserProfile> {
     const res = await firstValueFrom(
       this.http.post<AuthSessionResponse>('/api/auth/verify-magic-link', { token }),
+    );
+    this.persistSession(res);
+    return res.user;
+  }
+
+  async verifyMagicCode(email: string, code: string): Promise<UserProfile> {
+    const body: VerifyMagicCodeRequest = { email, code };
+    const res = await firstValueFrom(
+      this.http.post<AuthSessionResponse>('/api/auth/verify-magic-code', body),
     );
     this.persistSession(res);
     return res.user;

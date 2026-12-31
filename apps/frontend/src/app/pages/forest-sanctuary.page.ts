@@ -121,41 +121,113 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 class="link-btn"
                 (click)="showMagicRecovery.set(true)"
               >
-                Bereits ein Konto abgesichert? Per Magic-Link anmelden
+                Bereits ein Konto abgesichert? Per Magic-Link oder Code anmelden
               </button>
             </div>
           } @else {
             <div class="onboarding-card enchanted-glass-card">
-              <label class="onb-label" for="recoveryEmail">Deine hinterlegte E-Mail-Adresse</label>
-              <input
-                id="recoveryEmail"
-                type="email"
-                class="onb-input"
-                placeholder="deine@mail.de"
-                [ngModel]="recoveryEmail()"
-                (ngModelChange)="recoveryEmail.set($event)"
-                (keyup.enter)="sendRecoveryLink()"
-              />
-              <button
-                type="button"
-                class="golden-glow-btn start-btn"
-                [disabled]="!recoveryEmail().trim() || isStarting()"
-                (click)="sendRecoveryLink()"
-              >
-                <span>✨ Magischen Anmelde-Link senden</span>
-              </button>
+              @if (!recoveryCodeRequested()) {
+                <label class="onb-label" for="recoveryEmail">Deine hinterlegte E-Mail-Adresse</label>
+                <input
+                  id="recoveryEmail"
+                  type="email"
+                  class="onb-input"
+                  placeholder="deine@mail.de"
+                  [ngModel]="recoveryEmail()"
+                  (ngModelChange)="recoveryEmail.set($event)"
+                  (keyup.enter)="sendRecoveryLink()"
+                />
+                <button
+                  type="button"
+                  class="golden-glow-btn start-btn"
+                  [disabled]="!recoveryEmail().trim() || isStarting()"
+                  (click)="sendRecoveryLink()"
+                >
+                  <span>✨ Magischen Anmelde-Link & Code senden</span>
+                </button>
 
-              @if (devMagicUrl()) {
-                <div class="dev-preview-link">
-                  <span>Lokaler Magic-Link:</span>
-                  <a [href]="devMagicUrl()!">{{ devMagicUrl() }}</a>
+                <button
+                  type="button"
+                  class="link-btn"
+                  (click)="recoveryCodeRequested.set(true)"
+                >
+                  Du hast schon einen Code? Code direkt eingeben
+                </button>
+              } @else {
+                <div class="code-sent-hint">
+                  <span>📩 Wir haben einen Zugangslink und einen 6-stelligen Login-Code an deine E-Mail gesendet. Du kannst den Link in der Mail anklicken oder den Code hier manuell eingeben:</span>
+                </div>
+
+                <label class="onb-label" for="recoveryEmailConfirm">E-Mail-Adresse</label>
+                <input
+                  id="recoveryEmailConfirm"
+                  type="email"
+                  class="onb-input"
+                  placeholder="deine@mail.de"
+                  [ngModel]="recoveryEmail()"
+                  (ngModelChange)="recoveryEmail.set($event)"
+                />
+
+                <label class="onb-label" for="recoveryCodeInput">6-stelliger Login-Code</label>
+                <input
+                  id="recoveryCodeInput"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  maxlength="7"
+                  class="onb-input code-input"
+                  placeholder="123456"
+                  [ngModel]="recoveryCodeInput()"
+                  (ngModelChange)="recoveryCodeInput.set($event)"
+                  (keyup.enter)="verifyRecoveryCode()"
+                />
+
+                <button
+                  type="button"
+                  class="golden-glow-btn start-btn"
+                  [disabled]="!recoveryEmail().trim() || !recoveryCodeInput().trim() || isVerifyingCode()"
+                  (click)="verifyRecoveryCode()"
+                >
+                  <span>✨ Mit Code anmelden</span>
+                </button>
+
+                @if (devMagicCode() || devMagicUrl()) {
+                  <div class="dev-preview-link">
+                    @if (devMagicCode()) {
+                      <div class="dev-code-row">
+                        <span>🧪 Test-Code:</span>
+                        <button
+                          type="button"
+                          class="dev-code-badge"
+                          (click)="recoveryCodeInput.set(devMagicCode()!)"
+                        >
+                          {{ devMagicCode() }} (einfügen)
+                        </button>
+                      </div>
+                    }
+                    @if (devMagicUrl()) {
+                      <span>Lokaler Magic-Link:</span>
+                      <a [href]="devMagicUrl()!">{{ devMagicUrl() }}</a>
+                    }
+                  </div>
+                }
+
+                <div class="recovery-actions">
+                  <button
+                    type="button"
+                    class="link-btn"
+                    [disabled]="!recoveryEmail().trim() || isStarting()"
+                    (click)="sendRecoveryLink()"
+                  >
+                    🔄 Code erneut senden
+                  </button>
                 </div>
               }
 
               <button
                 type="button"
                 class="link-btn"
-                (click)="showMagicRecovery.set(false)"
+                (click)="cancelMagicRecovery()"
               >
                 ← Zurück zum Sofortstart
               </button>
@@ -600,6 +672,49 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
         }
       }
 
+      .code-input {
+        letter-spacing: 0.25em;
+        font-family: monospace, var(--font-sans);
+        font-size: 1.25rem;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .code-sent-hint {
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+        background: rgba(255, 213, 79, 0.08);
+        border: 1px solid rgba(255, 213, 79, 0.2);
+        border-radius: 10px;
+        padding: 8px 11px;
+      }
+
+      .dev-code-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .dev-code-badge {
+        background: rgba(255, 202, 40, 0.25);
+        border: 1px solid var(--firefly-gold);
+        color: var(--firefly-gold);
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 0.85rem;
+        cursor: pointer;
+      }
+
+      .recovery-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+      }
+
       /* Top Bar */
       .top-bar {
         display: flex;
@@ -961,7 +1076,11 @@ export class ForestSanctuaryPageComponent implements OnInit {
 
   readonly showMagicRecovery = signal<boolean>(false);
   readonly recoveryEmail = signal<string>('');
+  readonly recoveryCodeInput = signal<string>('');
+  readonly recoveryCodeRequested = signal<boolean>(false);
   readonly devMagicUrl = signal<string | null>(null);
+  readonly devMagicCode = signal<string | null>(null);
+  readonly isVerifyingCode = signal<boolean>(false);
 
   readonly inviteCodeFromRoute = signal<string | null>(null);
   readonly invitePreview = signal<InvitePreviewResponse | null>(null);
@@ -1059,8 +1178,12 @@ export class ForestSanctuaryPageComponent implements OnInit {
     this.isStarting.set(true);
     try {
       const res = await this.auth.requestMagicLink(email);
+      this.recoveryCodeRequested.set(true);
       if (res.devMagicLinkPreview) {
         this.devMagicUrl.set(res.devMagicLinkPreview);
+      }
+      if (res.devMagicCodePreview) {
+        this.devMagicCode.set(res.devMagicCodePreview);
       }
       this.snackBar.open(res.message, undefined, { duration: 4000 });
     } catch (err: unknown) {
@@ -1071,6 +1194,60 @@ export class ForestSanctuaryPageComponent implements OnInit {
     } finally {
       this.isStarting.set(false);
     }
+  }
+
+  async verifyRecoveryCode(): Promise<void> {
+    const email = this.recoveryEmail().trim();
+    const code = this.recoveryCodeInput().trim();
+    if (!email || !code || this.isVerifyingCode()) return;
+
+    this.isVerifyingCode.set(true);
+    try {
+      const user = await this.auth.verifyMagicCode(email, code);
+      this.snackBar.open(`✨ Willkommen zurück im Zauberwald, ${user.displayName}!`, undefined, {
+        duration: 3500,
+      });
+
+      const pendingCode = this.inviteCodeFromRoute();
+      if (pendingCode) {
+        try {
+          const joined = await this.store.joinJarByCode(pendingCode);
+          this.invitePreview.set(null);
+          this.inviteCodeFromRoute.set(null);
+          await this.router.navigate(['/'], { replaceUrl: true });
+          this.snackBar.open(
+            `🌿 Verbunden! Du teilst jetzt "${joined.title}" mit ${joined.partner?.displayName || 'deinem Bestie'}.`,
+            undefined,
+            { duration: 4000 },
+          );
+          this.cancelMagicRecovery();
+          return;
+        } catch (joinErr: unknown) {
+          const msg =
+            (joinErr as { error?: { message?: string } })?.error?.message ||
+            'Einladung konnte nicht mehr eingelöst werden.';
+          this.snackBar.open(msg, 'OK', { duration: 4000 });
+        }
+      }
+
+      this.cancelMagicRecovery();
+      await this.store.initializeForest();
+    } catch (err: unknown) {
+      const msg =
+        (err as { error?: { message?: string } })?.error?.message ||
+        'Login-Code ungültig oder abgelaufen.';
+      this.snackBar.open(msg, 'OK', { duration: 4000 });
+    } finally {
+      this.isVerifyingCode.set(false);
+    }
+  }
+
+  cancelMagicRecovery(): void {
+    this.showMagicRecovery.set(false);
+    this.recoveryCodeRequested.set(false);
+    this.recoveryCodeInput.set('');
+    this.devMagicCode.set(null);
+    this.devMagicUrl.set(null);
   }
 
   async acceptPendingInvite(): Promise<void> {
