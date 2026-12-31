@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -8,6 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
   AdminUserListItem,
+  UpdateUserEmailRequest,
   UpdateUserRoleRequest,
   UpdateUserStatusRequest,
   UserRole,
@@ -115,6 +117,61 @@ export class AdminService {
     }
 
     targetUser.role = dto.role;
+    await targetUser.save();
+
+    const jarsCount = await this.jarModel.countDocuments({ participants: targetUser._id });
+
+    return {
+      id: targetUser._id.toString(),
+      displayName: targetUser.displayName,
+      avatarEmoji: targetUser.avatarEmoji || '🦊',
+      email: targetUser.email,
+      isEmailVerified: Boolean(targetUser.isEmailVerified),
+      role: targetUser.role,
+      isActive: targetUser.isActive !== false,
+      jarsCount,
+      createdAt: (targetUser.createdAt || new Date()).toISOString(),
+      updatedAt: targetUser.updatedAt?.toISOString(),
+    };
+  }
+
+  async updateEmail(
+    actorId: string,
+    targetUserId: string,
+    dto: UpdateUserEmailRequest,
+  ): Promise<AdminUserListItem> {
+    if (!Types.ObjectId.isValid(targetUserId)) {
+      throw new NotFoundException('Nutzer nicht gefunden.');
+    }
+
+    const targetUser = await this.userModel.findById(targetUserId);
+    if (!targetUser) {
+      throw new NotFoundException('Nutzer nicht gefunden.');
+    }
+
+    const rawEmail = typeof dto.email === 'string' ? dto.email.trim().toLowerCase() : '';
+
+    if (rawEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+        throw new BadRequestException('Ungültiges E-Mail-Format.');
+      }
+
+      const existingUser = await this.userModel.findOne({
+        email: rawEmail,
+        _id: { $ne: targetUser._id },
+      });
+      if (existingUser) {
+        throw new ConflictException('Diese E-Mail-Adresse wird bereits von einem anderen Nutzer verwendet.');
+      }
+
+      targetUser.email = rawEmail;
+      targetUser.isEmailVerified =
+        dto.isEmailVerified !== undefined ? Boolean(dto.isEmailVerified) : true;
+    } else {
+      targetUser.set('email', undefined);
+      targetUser.isEmailVerified = false;
+    }
+
     await targetUser.save();
 
     const jarsCount = await this.jarModel.countDocuments({ participants: targetUser._id });

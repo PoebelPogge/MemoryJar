@@ -196,15 +196,37 @@ import { AuthService } from '../core/auth.service';
                     @if (u.email) {
                       <span class="detail-item email-item">
                         <span class="material-symbols-rounded">mail</span>
-                        {{ u.email }}
+                        <span>{{ u.email }}</span>
                         @if (u.isEmailVerified) {
                           <span class="verified-check" title="Verifiziert">✓</span>
+                        }
+                        @if (auth.isAdmin()) {
+                          <button
+                            type="button"
+                            class="icon-edit-btn"
+                            (click)="startEditingEmail(u)"
+                            title="E-Mail bearbeiten"
+                            [disabled]="isProcessing(u.id)"
+                          >
+                            <span class="material-symbols-rounded">edit</span>
+                          </button>
                         }
                       </span>
                     } @else {
                       <span class="detail-item text-muted">
                         <span class="material-symbols-rounded">no_accounts</span>
-                        Ohne E-Mail (anonym)
+                        <span>Ohne E-Mail (anonym)</span>
+                        @if (auth.isAdmin()) {
+                          <button
+                            type="button"
+                            class="icon-edit-btn"
+                            (click)="startEditingEmail(u)"
+                            title="E-Mail setzen"
+                            [disabled]="isProcessing(u.id)"
+                          >
+                            <span class="material-symbols-rounded">add</span>
+                          </button>
+                        }
                       </span>
                     }
 
@@ -218,6 +240,57 @@ import { AuthService } from '../core/auth.service';
                       {{ formatDate(u.createdAt) }}
                     </span>
                   </div>
+
+                  @if (auth.isAdmin() && editingEmailUserId() === u.id) {
+                    <div class="inline-email-editor">
+                      <div class="email-editor-label">
+                        <span class="material-symbols-rounded">mail</span>
+                        <span>E-Mail-Adresse für {{ u.displayName }} festlegen:</span>
+                      </div>
+                      <div class="email-editor-row">
+                        <input
+                          type="email"
+                          class="email-input"
+                          placeholder="waldfreund@beispiel.de"
+                          [value]="editingEmailValue()"
+                          (input)="onEditingEmailInput($event)"
+                          (keydown.enter)="saveUserEmail(u)"
+                          (keydown.escape)="cancelEditingEmail()"
+                          [disabled]="isProcessing(u.id)"
+                        />
+                        <button
+                          type="button"
+                          class="editor-btn save-btn"
+                          [disabled]="isProcessing(u.id)"
+                          (click)="saveUserEmail(u)"
+                          title="E-Mail speichern"
+                        >
+                          <span class="material-symbols-rounded">save</span>
+                          <span>Speichern</span>
+                        </button>
+                        @if (u.email) {
+                          <button
+                            type="button"
+                            class="editor-btn clear-btn"
+                            [disabled]="isProcessing(u.id)"
+                            (click)="clearUserEmail(u)"
+                            title="E-Mail entfernen"
+                          >
+                            <span class="material-symbols-rounded">delete_sweep</span>
+                            <span>Entfernen</span>
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="editor-btn cancel-btn"
+                          [disabled]="isProcessing(u.id)"
+                          (click)="cancelEditingEmail()"
+                        >
+                          Abbrechen
+                        </button>
+                      </div>
+                    </div>
+                  }
                 </div>
               </div>
 
@@ -225,6 +298,17 @@ import { AuthService } from '../core/auth.service';
               <div class="user-actions">
                 <!-- 1. Rolle verwalten (Nur für Administratoren) -->
                 @if (auth.isAdmin()) {
+                  <button
+                    type="button"
+                    class="action-btn email-btn"
+                    [disabled]="isProcessing(u.id)"
+                    (click)="startEditingEmail(u)"
+                    [title]="u.email ? 'E-Mail-Adresse bearbeiten' : 'E-Mail-Adresse hinterlegen'"
+                  >
+                    <span class="material-symbols-rounded">mail</span>
+                    <span>{{ u.email ? 'E-Mail bearbeiten' : 'E-Mail setzen' }}</span>
+                  </button>
+
                   @if (u.role === 'user') {
                     <button
                       type="button"
@@ -679,6 +763,134 @@ import { AuthService } from '../core/auth.service';
                   color: #4ade80;
                   font-weight: 700;
                 }
+
+                .icon-edit-btn {
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  background: transparent;
+                  border: none;
+                  color: var(--firefly-gold);
+                  cursor: pointer;
+                  padding: 2px 4px;
+                  border-radius: 4px;
+                  margin-left: 2px;
+                  transition: background 0.15s, transform 0.15s;
+
+                  .material-symbols-rounded {
+                    font-size: 0.95rem;
+                  }
+
+                  &:hover:not(:disabled) {
+                    background: rgba(255, 224, 130, 0.18);
+                    transform: scale(1.15);
+                  }
+
+                  &:disabled {
+                    opacity: 0.4;
+                    cursor: not-allowed;
+                  }
+                }
+              }
+            }
+
+            .inline-email-editor {
+              margin-top: 10px;
+              padding: 10px 12px;
+              border-radius: 10px;
+              background: rgba(15, 23, 42, 0.6);
+              border: 1px solid rgba(255, 224, 130, 0.28);
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+
+              .email-editor-label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--firefly-gold);
+
+                .material-symbols-rounded {
+                  font-size: 0.95rem;
+                }
+              }
+
+              .email-editor-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+
+                .email-input {
+                  flex: 1;
+                  min-width: 200px;
+                  font-size: 0.86rem;
+                  padding: 7px 12px;
+                  border-radius: 8px;
+                  background: rgba(0, 0, 0, 0.4);
+                  border: 1px solid var(--glass-border);
+                  color: var(--text-primary);
+
+                  &:focus {
+                    outline: none;
+                    border-color: var(--firefly-gold);
+                    box-shadow: 0 0 10px rgba(255, 224, 130, 0.2);
+                  }
+                }
+
+                .editor-btn {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 4px;
+                  padding: 6px 12px;
+                  border-radius: 6px;
+                  font-size: 0.82rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                  border: 1px solid transparent;
+                  transition: all 0.15s;
+
+                  .material-symbols-rounded {
+                    font-size: 0.95rem;
+                  }
+
+                  &:disabled {
+                    opacity: 0.4;
+                    cursor: not-allowed;
+                  }
+
+                  &.save-btn {
+                    background: #16a34a;
+                    color: #fff;
+                    border-color: #22c55e;
+
+                    &:hover:not(:disabled) {
+                      background: #15803d;
+                    }
+                  }
+
+                  &.clear-btn {
+                    background: rgba(239, 68, 68, 0.15);
+                    border-color: rgba(239, 68, 68, 0.35);
+                    color: #fca5a5;
+
+                    &:hover:not(:disabled) {
+                      background: rgba(239, 68, 68, 0.25);
+                    }
+                  }
+
+                  &.cancel-btn {
+                    background: transparent;
+                    color: var(--text-secondary);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+
+                    &:hover:not(:disabled) {
+                      background: rgba(255, 255, 255, 0.1);
+                    }
+                  }
+                }
               }
             }
           }
@@ -711,6 +923,16 @@ import { AuthService } from '../core/auth.service';
             &:disabled {
               opacity: 0.4;
               cursor: not-allowed;
+            }
+
+            &.email-btn {
+              background: rgba(255, 224, 130, 0.12);
+              border-color: rgba(255, 224, 130, 0.35);
+              color: var(--firefly-gold);
+
+              &:hover:not(:disabled) {
+                background: rgba(255, 224, 130, 0.24);
+              }
             }
 
             &.promote-btn {
@@ -873,6 +1095,8 @@ export class AdminConsolePageComponent implements OnInit {
 
   readonly confirmDeleteId = signal<string | null>(null);
   readonly isProcessingId = signal<string | null>(null);
+  readonly editingEmailUserId = signal<string | null>(null);
+  readonly editingEmailValue = signal('');
 
   readonly totalCount = computed(() => this.users().length);
   readonly activeCount = computed(() => this.users().filter((u) => u.isActive).length);
@@ -950,6 +1174,77 @@ export class AdminConsolePageComponent implements OnInit {
       return false;
     }
     return true;
+  }
+
+  startEditingEmail(target: AdminUserListItem): void {
+    if (!this.auth.isAdmin()) return;
+    this.editingEmailUserId.set(target.id);
+    this.editingEmailValue.set(target.email || '');
+  }
+
+  cancelEditingEmail(): void {
+    this.editingEmailUserId.set(null);
+    this.editingEmailValue.set('');
+  }
+
+  onEditingEmailInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.editingEmailValue.set(val);
+  }
+
+  async saveUserEmail(target: AdminUserListItem): Promise<void> {
+    if (!this.auth.isAdmin()) return;
+    const rawVal = this.editingEmailValue().trim().toLowerCase();
+    if (rawVal) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawVal)) {
+        this.snackBar.open('Bitte eine gültige E-Mail-Adresse eingeben.', 'OK', { duration: 3500 });
+        return;
+      }
+    }
+
+    this.isProcessingId.set(target.id);
+    try {
+      const updated = await this.adminService.updateEmail(target.id, rawVal || null);
+      this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
+      this.cancelEditingEmail();
+      const actionText = rawVal
+        ? `E-Mail für ${target.displayName} gespeichert.`
+        : `E-Mail für ${target.displayName} entfernt.`;
+      this.snackBar.open(actionText, 'OK', { duration: 3000 });
+
+      if (target.id === this.auth.user()?.id) {
+        await this.auth.refreshMe();
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { error?: { message?: string } })?.error?.message ||
+        'Speichern der E-Mail fehlgeschlagen.';
+      this.snackBar.open(msg, 'OK', { duration: 4000 });
+    } finally {
+      this.isProcessingId.set(null);
+    }
+  }
+
+  async clearUserEmail(target: AdminUserListItem): Promise<void> {
+    if (!this.auth.isAdmin()) return;
+    this.isProcessingId.set(target.id);
+    try {
+      const updated = await this.adminService.updateEmail(target.id, null);
+      this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
+      this.cancelEditingEmail();
+      this.snackBar.open(`E-Mail für ${target.displayName} entfernt.`, 'OK', { duration: 3000 });
+
+      if (target.id === this.auth.user()?.id) {
+        await this.auth.refreshMe();
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { error?: { message?: string } })?.error?.message ||
+        'Entfernen der E-Mail fehlgeschlagen.';
+      this.snackBar.open(msg, 'OK', { duration: 4000 });
+    } finally {
+      this.isProcessingId.set(null);
+    }
   }
 
   async changeRole(target: AdminUserListItem, newRole: UserRole): Promise<void> {

@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
   AdminUserListItem,
+  UpdateUserEmailRequest,
   UpdateUserRoleRequest,
   UpdateUserStatusRequest,
   UserRole,
@@ -37,6 +38,17 @@ export class AdminService {
     const body: UpdateUserRoleRequest = { role };
     return firstValueFrom(
       this.http.patch<AdminUserListItem>(`/api/admin/users/${userId}/role`, body),
+    );
+  }
+
+  async updateEmail(
+    userId: string,
+    email: string | null,
+    isEmailVerified?: boolean,
+  ): Promise<AdminUserListItem> {
+    const body: UpdateUserEmailRequest = { email, isEmailVerified };
+    return firstValueFrom(
+      this.http.patch<AdminUserListItem>(`/api/admin/users/${userId}/email`, body),
     );
   }
 

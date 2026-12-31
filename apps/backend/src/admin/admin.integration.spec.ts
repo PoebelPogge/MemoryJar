@@ -145,6 +145,67 @@ describe('Admin & Moderator Management with Strict Jar Privacy Spec', () => {
       .send({ role: 'moderator' })
       .expect(403);
 
+    // Weder Moderator Milo noch Nutzerin Luna dürfen E-Mail-Adressen setzen/editieren (nur Admin!)
+    await request(server)
+      .patch(`/api/admin/users/${lunaUser.id}/email`)
+      .set('Authorization', `Bearer ${miloToken}`)
+      .send({ email: 'luna@zauberwald.local' })
+      .expect(403);
+
+    await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${lunaToken}`)
+      .send({ email: 'milo@zauberwald.local' })
+      .expect(403);
+
+    // Admin Ada: Ungültiges E-Mail-Format wird abgewiesen
+    await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: 'keine-echte-email' })
+      .expect(400);
+
+    // Admin Ada setzt eigene E-Mail
+    const adaEmailRes = await request(server)
+      .patch(`/api/admin/users/${adaUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: 'Ada@Zauberwald.local ' })
+      .expect(200);
+    expect(adaEmailRes.body.email).toBe('ada@zauberwald.local');
+    expect(adaEmailRes.body.isEmailVerified).toBe(true);
+
+    // Admin Ada versucht Duplikat zu setzen -> 409 Conflict
+    await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: 'ada@zauberwald.local' })
+      .expect(409);
+
+    // Admin Ada setzt E-Mail für Milo
+    const miloEmailRes = await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: 'milo@zauberwald.local' })
+      .expect(200);
+    expect(miloEmailRes.body.email).toBe('milo@zauberwald.local');
+    expect(miloEmailRes.body.isEmailVerified).toBe(true);
+
+    // Admin Ada editiert E-Mail von Milo
+    const miloEmailEditRes = await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: 'milo.forest@zauberwald.local' })
+      .expect(200);
+    expect(miloEmailEditRes.body.email).toBe('milo.forest@zauberwald.local');
+
+    // Admin Ada leert E-Mail von Milo (optionales Entfernen)
+    const miloEmailClearRes = await request(server)
+      .patch(`/api/admin/users/${miloUser.id}/email`)
+      .set('Authorization', `Bearer ${adaToken}`)
+      .send({ email: null })
+      .expect(200);
+    expect(miloEmailClearRes.body.email).toBeUndefined();
+
     // Milo als Moderator darf auch NICHT den Admin deaktivieren oder löschen!
     await request(server)
       .patch(`/api/admin/users/${adaUser.id}/status`)

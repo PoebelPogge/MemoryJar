@@ -1,7 +1,7 @@
 /**
  * Aktuelle Versionsnummer der Anwendung (SemVer).
  */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 /**
  * Maximale Anzahl an Tagen, die rückwirkend eingetragen oder bearbeitet werden können.
@@ -74,6 +74,11 @@ export interface UpdateUserRoleRequest {
 
 export interface UpdateUserStatusRequest {
   isActive: boolean;
+}
+
+export interface UpdateUserEmailRequest {
+  email: string | null;
+  isEmailVerified?: boolean;
 }
 
 export interface AuthSessionResponse {

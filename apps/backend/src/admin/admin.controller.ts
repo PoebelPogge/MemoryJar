@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   AdminUserListItem,
+  UpdateUserEmailRequest,
   UpdateUserRoleRequest,
   UpdateUserStatusRequest,
 } from '@memoryjar/shared-types';
@@ -42,6 +43,16 @@ export class AdminController {
     @Body() body: UpdateUserRoleRequest,
   ): Promise<AdminUserListItem> {
     return this.adminService.updateRole(user.userId, targetUserId, body);
+  }
+
+  @Patch(':id/email')
+  @Roles('admin')
+  async updateEmail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') targetUserId: string,
+    @Body() body: UpdateUserEmailRequest,
+  ): Promise<AdminUserListItem> {
+    return this.adminService.updateEmail(user.userId, targetUserId, body);
   }
 
   @Patch(':id/status')
