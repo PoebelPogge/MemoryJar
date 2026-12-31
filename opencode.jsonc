@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "compaction": {
+    "background": false
+  },
+  "agents": {
+    "explore": {
+      "steps": 8
+    }
+  },
+  "permissions": [
+    { "action": "read", "resource": "**/dist/**", "effect": "deny" },
+    { "action": "read", "resource": "**/.angular/**", "effect": "deny" },
+    { "action": "read", "resource": "**/coverage/**", "effect": "deny" },
+    { "action": "read", "resource": "package-lock.json", "effect": "deny" }
+  ]
+}

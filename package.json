@@ -16,7 +16,10 @@
     "start:frontend": "npm run start --workspace=@memoryjar/frontend",
     "test:backend": "npm run build:shared && npm run test --workspace=@memoryjar/backend",
     "test:frontend": "npm run build:shared && npm run test --workspace=@memoryjar/frontend",
-    "test": "npm run test:backend && npm run test:frontend"
+    "test": "npm run test:backend && npm run test:frontend",
+    "typecheck:backend": "tsc -p apps/backend/tsconfig.json --noEmit",
+    "typecheck:frontend": "tsc -p apps/frontend/tsconfig.app.json --noEmit",
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend"
   },
   "engines": {
     "node": ">=20.0.0"
