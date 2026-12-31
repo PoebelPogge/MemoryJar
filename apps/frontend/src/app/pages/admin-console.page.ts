@@ -298,17 +298,6 @@ import { AuthService } from '../core/auth.service';
               <div class="user-actions">
                 <!-- 1. Rolle verwalten (Nur für Administratoren) -->
                 @if (auth.isAdmin()) {
-                  <button
-                    type="button"
-                    class="action-btn email-btn"
-                    [disabled]="isProcessing(u.id)"
-                    (click)="startEditingEmail(u)"
-                    [title]="u.email ? 'E-Mail-Adresse bearbeiten' : 'E-Mail-Adresse hinterlegen'"
-                  >
-                    <span class="material-symbols-rounded">mail</span>
-                    <span>{{ u.email ? 'E-Mail bearbeiten' : 'E-Mail setzen' }}</span>
-                  </button>
-
                   @if (u.role === 'user') {
                     <button
                       type="button"
@@ -923,16 +912,6 @@ import { AuthService } from '../core/auth.service';
             &:disabled {
               opacity: 0.4;
               cursor: not-allowed;
-            }
-
-            &.email-btn {
-              background: rgba(255, 224, 130, 0.12);
-              border-color: rgba(255, 224, 130, 0.35);
-              color: var(--firefly-gold);
-
-              &:hover:not(:disabled) {
-                background: rgba(255, 224, 130, 0.24);
-              }
             }
 
             &.promote-btn {

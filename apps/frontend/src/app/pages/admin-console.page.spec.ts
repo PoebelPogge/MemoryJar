@@ -14,9 +14,8 @@ describe('AdminConsolePageComponent Email Management', () => {
     expect(typeof proto['saveUserEmail']).toBe('function');
     expect(typeof proto['clearUserEmail']).toBe('function');
 
-    // Styles für Email-Editor und Email-Button vorhanden
+    // Styles für Email-Editor und Icon-Button vorhanden
     expect(cmp.styles.some((s: string) => s.includes('.inline-email-editor'))).toBe(true);
-    expect(cmp.styles.some((s: string) => s.includes('.email-btn'))).toBe(true);
     expect(cmp.styles.some((s: string) => s.includes('.icon-edit-btn'))).toBe(true);
   });
 });

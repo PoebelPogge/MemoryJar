@@ -7,7 +7,7 @@ describe('AppComponent', () => {
   it('sollte die aktuelle Versionsnummer definieren', () => {
     const comp = new AppComponent();
     expect(comp.version).toBe(APP_VERSION);
-    expect(comp.version).toBe('1.1.0');
+    expect(comp.version).toBe('1.1.1');
   });
 
   it('sollte die CSS-Klasse und das Styling für das Versions-Badge unten rechts besitzen', () => {
