@@ -11,9 +11,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatRippleModule } from '@angular/material/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { InvitePreviewResponse, JarSummary } from '@memoryjar/shared-types';
 import { AuthService } from '../core/auth.service';
 import { ForestStoreService } from '../core/forest-store.service';
+import { LanguageService } from '../core/language.service';
 import { EnchantedJarSvgComponent } from '../components/enchanted-jar-svg.component';
 import { DayCardComponent } from '../components/day-card.component';
 import {
@@ -33,6 +35,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
     MatBottomSheetModule,
     MatSnackBarModule,
     MatRippleModule,
+    TranslocoPipe,
     EnchantedJarSvgComponent,
     DayCardComponent,
   ],
@@ -47,7 +50,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
       <!-- ================= 1. ONBOARDING / EINLADUNGS-LICHTUNG (ohne Registrierungs-Hürde) ================= -->
       @if (!auth.isAuthenticated()) {
         <section class="onboarding-container">
-          <div class="brand-badge">🌲 Das kleinste soziale Netzwerk der Welt</div>
+          <div class="brand-badge">{{ 'brand.badge' | transloco }}</div>
 
           <mj-enchanted-jar-svg
             [plaqueTitle]="invitePreview()?.title || 'MemoryJar'"
@@ -59,22 +62,18 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
           @if (invitePreview(); as inv) {
             <div class="invite-banner enchanted-glass-card">
               <span class="inv-avatar">{{ inv.creatorAvatarEmoji }}</span>
-              <div>
-                <strong>{{ inv.creatorDisplayName }}</strong> lädt dich zu eurem gemeinsamen
-                Erinnerungsglas <em>„{{ inv.title }}“</em> ein!
-              </div>
+              <div [innerHTML]="'onboarding.invite_banner' | transloco: { creator: inv.creatorDisplayName, title: inv.title }"></div>
             </div>
           } @else {
-            <h1 class="hero-headline">Teile jeden Tag deinen schönsten Moment.</h1>
+            <h1 class="hero-headline">{{ 'onboarding.hero_headline' | transloco }}</h1>
             <p class="hero-sub">
-              Kein Feed, keine Likes, keine Fremden – nur du und dein Lieblingsmensch auf eurer
-              eigenen kleinen Waldlichtung.
+              {{ 'onboarding.hero_sub' | transloco }}
             </p>
           }
 
           @if (!showMagicRecovery()) {
             <div class="onboarding-card enchanted-glass-card">
-              <label class="onb-label">Wähle deinen Waldgeist</label>
+              <label class="onb-label">{{ 'onboarding.spirit_label' | transloco }}</label>
               <div class="spirit-row">
                 @for (sp of spirits; track sp) {
                   <button
@@ -88,13 +87,13 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 }
               </div>
 
-              <label class="onb-label" for="nicknameInput">Wie nennt dich dein Bestie?</label>
+              <label class="onb-label" for="nicknameInput">{{ 'onboarding.nickname_label' | transloco }}</label>
               <input
                 id="nicknameInput"
                 type="text"
                 class="onb-input"
                 maxlength="40"
-                placeholder="Dein Vorname oder Spitzname…"
+                [placeholder]="'onboarding.nickname_placeholder' | transloco"
                 [ngModel]="nicknameInput()"
                 (ngModelChange)="nicknameInput.set($event)"
                 (keyup.enter)="startJourney()"
@@ -110,8 +109,8 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 <span>
                   {{
                     invitePreview()
-                      ? 'Sofort beitreten & Glas öffnen'
-                      : 'Ohne Registrierung loslegen'
+                      ? ('onboarding.btn_start_invite' | transloco)
+                      : ('onboarding.btn_start_fresh' | transloco)
                   }}
                 </span>
               </button>
@@ -121,18 +120,18 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 class="link-btn"
                 (click)="showMagicRecovery.set(true)"
               >
-                Bereits ein Konto abgesichert? Per Magic-Link oder Code anmelden
+                {{ 'onboarding.magic_login_link' | transloco }}
               </button>
             </div>
           } @else {
             <div class="onboarding-card enchanted-glass-card">
               @if (!recoveryCodeRequested()) {
-                <label class="onb-label" for="recoveryEmail">Deine hinterlegte E-Mail-Adresse</label>
+                <label class="onb-label" for="recoveryEmail">{{ 'onboarding.recovery_email_label' | transloco }}</label>
                 <input
                   id="recoveryEmail"
                   type="email"
                   class="onb-input"
-                  placeholder="deine@mail.de"
+                  [placeholder]="'onboarding.recovery_email_placeholder' | transloco"
                   [ngModel]="recoveryEmail()"
                   (ngModelChange)="recoveryEmail.set($event)"
                   (keyup.enter)="sendRecoveryLink()"
@@ -143,7 +142,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                   [disabled]="!recoveryEmail().trim() || isStarting()"
                   (click)="sendRecoveryLink()"
                 >
-                  <span>✨ Magischen Anmelde-Link & Code senden</span>
+                  <span>{{ 'onboarding.recovery_btn_send' | transloco }}</span>
                 </button>
 
                 <button
@@ -151,24 +150,24 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                   class="link-btn"
                   (click)="recoveryCodeRequested.set(true)"
                 >
-                  Du hast schon einen Code? Code direkt eingeben
+                  {{ 'onboarding.recovery_have_code' | transloco }}
                 </button>
               } @else {
                 <div class="code-sent-hint">
-                  <span>📩 Wir haben einen Zugangslink und einen 6-stelligen Login-Code an deine E-Mail gesendet. Du kannst den Link in der Mail anklicken oder den Code hier manuell eingeben:</span>
+                  <span>{{ 'onboarding.recovery_code_sent_hint' | transloco }}</span>
                 </div>
 
-                <label class="onb-label" for="recoveryEmailConfirm">E-Mail-Adresse</label>
+                <label class="onb-label" for="recoveryEmailConfirm">{{ 'onboarding.recovery_email_confirm_label' | transloco }}</label>
                 <input
                   id="recoveryEmailConfirm"
                   type="email"
                   class="onb-input"
-                  placeholder="deine@mail.de"
+                  [placeholder]="'onboarding.recovery_email_placeholder' | transloco"
                   [ngModel]="recoveryEmail()"
                   (ngModelChange)="recoveryEmail.set($event)"
                 />
 
-                <label class="onb-label" for="recoveryCodeInput">6-stelliger Login-Code</label>
+                <label class="onb-label" for="recoveryCodeInput">{{ 'onboarding.recovery_code_label' | transloco }}</label>
                 <input
                   id="recoveryCodeInput"
                   type="text"
@@ -176,7 +175,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                   pattern="[0-9]*"
                   maxlength="7"
                   class="onb-input code-input"
-                  placeholder="123456"
+                  [placeholder]="'onboarding.recovery_code_placeholder' | transloco"
                   [ngModel]="recoveryCodeInput()"
                   (ngModelChange)="recoveryCodeInput.set($event)"
                   (keyup.enter)="verifyRecoveryCode()"
@@ -188,7 +187,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                   [disabled]="!recoveryEmail().trim() || !recoveryCodeInput().trim() || isVerifyingCode()"
                   (click)="verifyRecoveryCode()"
                 >
-                  <span>✨ Mit Code anmelden</span>
+                  <span>{{ 'onboarding.recovery_btn_verify' | transloco }}</span>
                 </button>
 
                 @if (devMagicCode() || devMagicUrl()) {
@@ -219,7 +218,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                     [disabled]="!recoveryEmail().trim() || isStarting()"
                     (click)="sendRecoveryLink()"
                   >
-                    🔄 Code erneut senden
+                    {{ 'onboarding.recovery_btn_resend' | transloco }}
                   </button>
                 </div>
               }
@@ -229,7 +228,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 class="link-btn"
                 (click)="cancelMagicRecovery()"
               >
-                ← Zurück zum Sofortstart
+                {{ 'onboarding.recovery_btn_back' | transloco }}
               </button>
             </div>
           }
@@ -250,13 +249,13 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
               <span class="pill-text">
                 <span class="pill-title">{{ jar.title }}</span>
                 <span class="pill-partner">
-                  {{ jar.partner ? 'mit ' + jar.partner.displayName : 'Wartet auf Bestie' }}
+                  {{ jar.partner ? ('sanctuary.with_partner' | transloco: { name: jar.partner.displayName }) : ('sanctuary.waiting_for_bestie' | transloco) }}
                 </span>
               </span>
             } @else {
               <span class="pill-emoji">🌲</span>
               <span class="pill-text">
-                <span class="pill-title">Waldlichtung wählen</span>
+                <span class="pill-title">{{ 'sanctuary.select_clearing' | transloco }}</span>
               </span>
             }
             <span class="material-symbols-rounded expand-icon">expand_more</span>
@@ -267,14 +266,14 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
               type="button"
               class="sync-status-chip"
               (click)="store.flushSyncQueue()"
-              title="Offline-Synchronisationsstatus"
+              [title]="'common.saved_in_moss_tooltip' | transloco"
             >
               @if (!store.isOnline()) {
-                🌙 Offline ({{ store.pendingSyncCount() }})
+                🌙 {{ 'common.offline' | transloco }} ({{ store.pendingSyncCount() }})
               } @else if (store.isSyncing()) {
-                ✨ Synchronisiere…
+                {{ 'common.syncing' | transloco }}
               } @else {
-                🌿 {{ store.pendingSyncCount() }} im Moos
+                {{ 'common.in_moss' | transloco: { count: store.pendingSyncCount() } }}
               }
             </button>
           }
@@ -282,12 +281,12 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
 
         <!-- Horizontale Jar-Dots (bei mehreren Gläsern) -->
         @if (store.jars().length > 1) {
-          <div class="jar-carousel-dots" role="tablist" aria-label="Zwischen Erinnerungsgläsern wechseln">
+          <div class="jar-carousel-dots" role="tablist" [attr.aria-label]="'sanctuary.switch_jars' | transloco">
             <button
               type="button"
               class="arrow-nav-btn"
               (click)="store.selectRelativeJar(-1)"
-              aria-label="Vorheriges Glas"
+              [attr.aria-label]="'sanctuary.prev_jar' | transloco"
             >
               ‹
             </button>
@@ -305,7 +304,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
               type="button"
               class="arrow-nav-btn"
               (click)="store.selectRelativeJar(1)"
-              aria-label="Nächstes Glas"
+              [attr.aria-label]="'sanctuary.next_jar' | transloco"
             >
               ›
             </button>
@@ -317,17 +316,14 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
           <div class="pending-join-banner enchanted-glass-card">
             <div class="pj-text">
               <span>{{ inv.creatorAvatarEmoji }}</span>
-              <div>
-                <strong>{{ inv.creatorDisplayName }}</strong> lädt dich zum Glas
-                <em>„{{ inv.title }}“</em> ein.
-              </div>
+              <div [innerHTML]="'sanctuary.pending_join' | transloco: { creator: inv.creatorDisplayName, title: inv.title }"></div>
             </div>
             <div class="pj-actions">
               <button type="button" class="forest-ghost-btn" (click)="dismissInvitePreview()">
-                Später
+                {{ 'common.later' | transloco }}
               </button>
               <button type="button" class="golden-glow-btn" (click)="acceptPendingInvite()">
-                ✨ Beitreten
+                {{ 'sanctuary.join_btn' | transloco }}
               </button>
             </div>
           </div>
@@ -354,7 +350,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
               />
 
               <div class="jar-stats-whisper">
-                <span>{{ activeJar.totalEntriesCount }} verschlüsselte Erinnerungen im Glas</span>
+                <span>{{ 'sanctuary.encrypted_memories_count' | transloco: { count: activeJar.totalEntriesCount } }}</span>
               </div>
 
               <!-- Empfangenes Glühwürmchen (Anstupser vom Bestie) -->
@@ -362,10 +358,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 <div class="firefly-nudge-banner enchanted-glass-card">
                   <div class="nudge-msg">
                     <span class="nudge-spark">✨</span>
-                    <div>
-                      <strong>{{ nudge.fromDisplayName }}</strong> hat dir ein kleines Glühwürmchen
-                      geschickt!
-                    </div>
+                    <div [innerHTML]="'sanctuary.firefly_nudge_received' | transloco: { name: nudge.fromDisplayName }"></div>
                   </div>
                   <div class="nudge-btns">
                     <button
@@ -373,14 +366,14 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                       class="golden-glow-btn compact-btn"
                       (click)="openComposer()"
                     >
-                      Moment teilen
+                      {{ 'sanctuary.share_moment' | transloco }}
                     </button>
                     <button
                       type="button"
                       class="forest-ghost-btn compact-btn"
                       (click)="store.acknowledgeFireflyNudge(activeJar.id)"
                     >
-                      Hab’s gesehen
+                      {{ 'sanctuary.nudge_acknowledged' | transloco }}
                     </button>
                   </div>
                 </div>
@@ -389,10 +382,9 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
               <!-- Einladungs-Karte solange Bestie noch nicht beigetreten ist -->
               @if (activeJar.status === 'pending') {
                 <div class="waiting-bestie-card enchanted-glass-card">
-                  <div class="wb-head">🕯️ Lade deinen Lieblingsmenschen ein</div>
+                  <div class="wb-head">{{ 'sanctuary.waiting_card_title' | transloco }}</div>
                   <p>
-                    Teile deinen persönlichen Bestie-Code oder Link – dein Gegenüber kann sofort
-                    ohne Registrierung einsteigen:
+                    {{ 'sanctuary.waiting_card_text' | transloco }}
                   </p>
                   <div class="wb-code-row">
                     <span class="wb-code">{{ activeJar.inviteCode }}</span>
@@ -402,7 +394,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                       (click)="shareJarInvite(activeJar)"
                     >
                       <span class="material-symbols-rounded">share</span>
-                      <span>Link teilen</span>
+                      <span>{{ 'common.share' | transloco }}</span>
                     </button>
                   </div>
                 </div>
@@ -410,7 +402,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
             </section>
 
             <!-- Chronologisch scrollbare Timeline aller Tages-Karten -->
-            <section class="timeline-section" aria-label="Gemeinsame Tagebuch-Timeline">
+            <section class="timeline-section" [attr.aria-label]="'sanctuary.timeline_aria' | transloco">
               @if (store.activeTimeline(); as tl) {
                 @for (day of tl.days; track day.localDate) {
                   <mj-day-card
@@ -429,7 +421,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                       class="forest-ghost-btn"
                       (click)="store.loadMoreTimelineDays(activeJar.id)"
                     >
-                      📜 Ältere Tage im Waldarchiv öffnen
+                      {{ 'sanctuary.load_more_days' | transloco }}
                     </button>
                   </div>
                 }
@@ -443,17 +435,16 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 [entriesCount]="3"
                 [myTodayFilled]="true"
               />
-              <h2>Willkommen, {{ auth.user()?.avatarEmoji }} {{ auth.user()?.displayName }}!</h2>
+              <h2>{{ 'sanctuary.welcome_title' | transloco: { emoji: auth.user()?.avatarEmoji, name: auth.user()?.displayName } }}</h2>
               <p>
-                Stelle jetzt dein erstes Erinnerungsglas für dich und einen vertrauten Menschen auf
-                – oder löse einen Bestie-Code ein.
+                {{ 'sanctuary.welcome_text' | transloco }}
               </p>
               <div class="first-jar-btns">
                 <button type="button" class="golden-glow-btn" (click)="openJarDashboard('create')">
-                  + Neues Erinnerungsglas aufstellen
+                  {{ 'sanctuary.btn_create_first_jar' | transloco }}
                 </button>
                 <button type="button" class="forest-ghost-btn" (click)="openJarDashboard('join')">
-                  🔑 Bestie-Code einlösen
+                  {{ 'sanctuary.btn_redeem_code' | transloco }}
                 </button>
               </div>
             </section>
@@ -474,7 +465,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
                 <span class="unread-dot"></span>
               }
             </span>
-            <span class="dock-label">Gläser ({{ store.jars().length }})</span>
+            <span class="dock-label">{{ 'sanctuary.dock_jars' | transloco: { count: store.jars().length } }}</span>
           </button>
 
           <button
@@ -485,7 +476,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
             (click)="openComposer()"
           >
             <span class="material-symbols-rounded">add</span>
-            <span>{{ store.activeJar()?.myTodayFilled ? 'Heute ändern' : 'Moment' }}</span>
+            <span>{{ store.activeJar()?.myTodayFilled ? ('sanctuary.dock_edit_today' | transloco) : ('sanctuary.dock_create_moment' | transloco) }}</span>
           </button>
 
           <button
@@ -494,10 +485,10 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
             class="dock-icon-btn"
             [disabled]="!canSendFirefly()"
             (click)="nudgePartner()"
-            title="Bestie sanft mit einem Glühwürmchen anstupsen"
+            [title]="'sanctuary.dock_nudge_tooltip' | transloco"
           >
             <span class="material-symbols-rounded">flare</span>
-            <span class="dock-label">Anstupsen</span>
+            <span class="dock-label">{{ 'sanctuary.dock_nudge' | transloco }}</span>
           </button>
 
           <button
@@ -507,7 +498,7 @@ const ONBOARDING_SPIRITS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '
             (click)="openGuardianSettings()"
           >
             <span class="spirit-dock-avatar">{{ auth.user()?.avatarEmoji || '🦊' }}</span>
-            <span class="dock-label">Hüter</span>
+            <span class="dock-label">{{ 'sanctuary.dock_guardian' | transloco }}</span>
           </button>
         </nav>
       }
@@ -1068,6 +1059,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly bottomSheet = inject(MatBottomSheet);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly langService = inject(LanguageService);
 
   readonly spirits = ONBOARDING_SPIRITS;
   readonly selectedSpirit = signal<string>('🦊');
@@ -1103,12 +1096,12 @@ export class ForestSanctuaryPageComponent implements OnInit {
     if (magicToken) {
       try {
         const user = await this.auth.verifyMagicLink(magicToken);
-        this.snackBar.open(`✨ Willkommen zurück im Zauberwald, ${user.displayName}!`, undefined, {
+        this.snackBar.open(this.langService.translate('onboarding.welcome_back', { name: user.displayName }), undefined, {
           duration: 3400,
         });
         await this.router.navigate(['/'], { replaceUrl: true });
       } catch {
-        this.snackBar.open('Dieser Magic-Link ist abgelaufen oder ungültig.', 'OK', {
+        this.snackBar.open(this.langService.translate('onboarding.magic_link_expired'), this.langService.translate('common.ok'), {
           duration: 4200,
         });
       }
@@ -1122,7 +1115,7 @@ export class ForestSanctuaryPageComponent implements OnInit {
         const preview = await this.store.previewInvite(inviteCode);
         this.invitePreview.set(preview);
       } catch {
-        this.snackBar.open('Dieser Einladungslink wurde im Wald nicht gefunden.', 'OK', {
+        this.snackBar.open(this.langService.translate('onboarding.invite_not_found'), this.langService.translate('common.ok'), {
           duration: 4000,
         });
       }
@@ -1152,7 +1145,10 @@ export class ForestSanctuaryPageComponent implements OnInit {
           this.inviteCodeFromRoute.set(null);
           await this.router.navigate(['/'], { replaceUrl: true });
           this.snackBar.open(
-            `🌿 Verbunden! Du teilst jetzt "${joined.title}" mit ${joined.partner?.displayName || 'deinem Bestie'}.`,
+            this.langService.translate('sanctuary.joined_with_partner', {
+              title: joined.title,
+              partner: joined.partner?.displayName || 'Bestie',
+            }),
             undefined,
             { duration: 4000 },
           );
@@ -1160,8 +1156,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
         } catch (joinErr: unknown) {
           const msg =
             (joinErr as { error?: { message?: string } })?.error?.message ||
-            'Einladung konnte nicht mehr eingelöst werden.';
-          this.snackBar.open(msg, 'OK', { duration: 4000 });
+            this.langService.translate('sanctuary.invite_expired');
+          this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
         }
       }
 
@@ -1189,8 +1185,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Magic-Link konnte nicht gesendet werden.';
-      this.snackBar.open(msg, 'OK', { duration: 3800 });
+        this.langService.translate('sanctuary.send_magic_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 3800 });
     } finally {
       this.isStarting.set(false);
     }
@@ -1204,7 +1200,7 @@ export class ForestSanctuaryPageComponent implements OnInit {
     this.isVerifyingCode.set(true);
     try {
       const user = await this.auth.verifyMagicCode(email, code);
-      this.snackBar.open(`✨ Willkommen zurück im Zauberwald, ${user.displayName}!`, undefined, {
+      this.snackBar.open(this.langService.translate('onboarding.welcome_back', { name: user.displayName }), undefined, {
         duration: 3500,
       });
 
@@ -1216,7 +1212,10 @@ export class ForestSanctuaryPageComponent implements OnInit {
           this.inviteCodeFromRoute.set(null);
           await this.router.navigate(['/'], { replaceUrl: true });
           this.snackBar.open(
-            `🌿 Verbunden! Du teilst jetzt "${joined.title}" mit ${joined.partner?.displayName || 'deinem Bestie'}.`,
+            this.langService.translate('sanctuary.joined_with_partner', {
+              title: joined.title,
+              partner: joined.partner?.displayName || 'Bestie',
+            }),
             undefined,
             { duration: 4000 },
           );
@@ -1225,8 +1224,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
         } catch (joinErr: unknown) {
           const msg =
             (joinErr as { error?: { message?: string } })?.error?.message ||
-            'Einladung konnte nicht mehr eingelöst werden.';
-          this.snackBar.open(msg, 'OK', { duration: 4000 });
+            this.langService.translate('sanctuary.invite_expired');
+          this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
         }
       }
 
@@ -1235,8 +1234,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Login-Code ungültig oder abgelaufen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+        this.langService.translate('sanctuary.code_invalid');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isVerifyingCode.set(false);
     }
@@ -1257,7 +1256,7 @@ export class ForestSanctuaryPageComponent implements OnInit {
     try {
       const joined = await this.store.joinJarByCode(code);
       this.dismissInvitePreview();
-      this.snackBar.open(`🌿 Ihr teilt jetzt "${joined.title}"!`, undefined, {
+      this.snackBar.open(this.langService.translate('sanctuary.joined_success', { title: joined.title }), undefined, {
         duration: 3500,
       });
     } catch (err: unknown) {
@@ -1267,8 +1266,8 @@ export class ForestSanctuaryPageComponent implements OnInit {
         await this.store.selectJar(errBody.existingJarId);
       }
       this.snackBar.open(
-        errBody?.message || 'Beitritt nicht möglich.',
-        'OK',
+        errBody?.message || this.langService.translate('sanctuary.join_error'),
+        this.langService.translate('common.ok'),
         { duration: 4200 },
       );
     }
@@ -1340,32 +1339,37 @@ export class ForestSanctuaryPageComponent implements OnInit {
       const res = await this.store.sendFireflyNudge(jar.id);
       this.snackBar.open(
         res.queuedOffline
-          ? `🌙 Glühwürmchen wartet im Moos und fliegt los, sobald du Empfang hast.`
-          : `✨ Ein leuchtendes Glühwürmchen fliegt zu ${jar.partner?.displayName || 'deinem Bestie'}!`,
+          ? this.langService.translate('sanctuary.nudge_queued_offline')
+          : this.langService.translate('sanctuary.nudge_sent_to_partner', {
+              name: jar.partner?.displayName || 'Bestie',
+            }),
         undefined,
         { duration: 3200 },
       );
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Glühwürmchen konnte gerade nicht losfliegen.';
-      this.snackBar.open(msg, 'OK', { duration: 3800 });
+        this.langService.translate('sanctuary.nudge_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 3800 });
     }
   }
 
   async shareJarInvite(jar: JarSummary): Promise<void> {
     const url = `${window.location.origin}/invite/${jar.inviteCode}`;
-    const text = `✨ Komm mit mir auf unsere kleine Waldlichtung in MemoryJar ("${jar.title}")! Code: ${jar.inviteCode}`;
+    const text = this.langService.translate('sanctuary.share_text', {
+      title: jar.title,
+      code: jar.inviteCode,
+    });
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'MemoryJar Einladung', text, url });
+        await navigator.share({ title: 'MemoryJar', text, url });
         return;
       } catch {
-        // Fallback auf Clipboard
+        // Fallback to Clipboard
       }
     }
     await navigator.clipboard?.writeText(url);
-    this.snackBar.open('🔗 Verbindungslink in die Zwischenablage kopiert!', undefined, {
+    this.snackBar.open(this.langService.translate('common.copied'), undefined, {
       duration: 3000,
     });
   }

@@ -11,14 +11,16 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatRippleModule } from '@angular/material/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AdminUserListItem, UserRole } from '@memoryjar/shared-types';
 import { AdminService } from '../core/admin.service';
 import { AuthService } from '../core/auth.service';
+import { LanguageService } from '../core/language.service';
 
 @Component({
   selector: 'mj-admin-console',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, MatRippleModule],
+  imports: [CommonModule, FormsModule, MatSnackBarModule, MatRippleModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="admin-shell">
@@ -29,21 +31,21 @@ import { AuthService } from '../core/auth.service';
           matRipple
           class="back-btn forest-ghost-btn"
           (click)="goBack()"
-          aria-label="Zurück zur Waldlichtung"
+          [attr.aria-label]="'admin.nav_back' | transloco"
         >
           <span class="material-symbols-rounded">arrow_back</span>
-          <span>Waldlichtung</span>
+          <span>{{ 'admin.nav_back' | transloco }}</span>
         </button>
 
         <div class="header-titles">
           <div class="admin-badge">
             <span class="badge-icon">🛡️</span>
-            <span>Waldwache & Moderation</span>
+            <span>{{ 'admin.badge_title' | transloco }}</span>
             <span class="role-pill" [class.admin-pill]="auth.isAdmin()" [class.mod-pill]="auth.isModerator()">
-              {{ auth.isAdmin() ? '👑 Administrator' : '🦉 Moderator' }}
+              {{ auth.isAdmin() ? ('admin.role_admin' | transloco) : ('admin.role_mod' | transloco) }}
             </span>
           </div>
-          <h1>Nutzerverwaltung</h1>
+          <h1>{{ 'admin.title' | transloco }}</h1>
         </div>
       </header>
 
@@ -51,34 +53,31 @@ import { AuthService } from '../core/auth.service';
       <section class="privacy-guarantee enchanted-glass-card">
         <div class="pg-icon">🔒</div>
         <div class="pg-content">
-          <strong>Kryptografische Privatsphäre gewahrt:</strong>
-          <p>
-            Weder Administratoren noch Moderatoren können die Inhalte oder Tagebucheinträge fremder
-            Erinnerungsgläser lesen. Alle Momente verbleiben mit AES-256-GCM Ende-zu-Ende verschlüsselt.
-          </p>
+          <strong>{{ 'admin.privacy_title' | transloco }}</strong>
+          <p>{{ 'admin.privacy_text' | transloco }}</p>
         </div>
       </section>
 
       <!-- Stat-Karten -->
       <section class="stats-row">
         <div class="stat-card enchanted-glass-card">
-          <span class="stat-label">Gesamt</span>
+          <span class="stat-label">{{ 'admin.stat_total' | transloco }}</span>
           <span class="stat-value">{{ totalCount() }}</span>
         </div>
         <div class="stat-card enchanted-glass-card">
-          <span class="stat-label">Aktiv</span>
+          <span class="stat-label">{{ 'admin.stat_active' | transloco }}</span>
           <span class="stat-value text-success">{{ activeCount() }}</span>
         </div>
         <div class="stat-card enchanted-glass-card">
-          <span class="stat-label">Deaktiviert</span>
+          <span class="stat-label">{{ 'admin.stat_deactivated' | transloco }}</span>
           <span class="stat-value text-danger">{{ deactivatedCount() }}</span>
         </div>
         <div class="stat-card enchanted-glass-card">
-          <span class="stat-label">Moderatoren</span>
+          <span class="stat-label">{{ 'admin.stat_moderators' | transloco }}</span>
           <span class="stat-value text-accent">{{ moderatorCount() }}</span>
         </div>
         <div class="stat-card enchanted-glass-card">
-          <span class="stat-label">Admins</span>
+          <span class="stat-label">{{ 'admin.stat_admins' | transloco }}</span>
           <span class="stat-value text-gold">{{ adminCount() }}</span>
         </div>
       </section>
@@ -90,7 +89,7 @@ import { AuthService } from '../core/auth.service';
           <input
             type="text"
             class="forest-input search-input"
-            placeholder="Nach Name oder E-Mail suchen…"
+            [placeholder]="'admin.search_placeholder' | transloco"
             [ngModel]="searchQuery()"
             (ngModelChange)="onSearchChange($event)"
           />
@@ -99,7 +98,7 @@ import { AuthService } from '../core/auth.service';
               type="button"
               class="clear-btn"
               (click)="onSearchChange('')"
-              aria-label="Suche leeren"
+              [attr.aria-label]="'admin.clear_search' | transloco"
             >
               ✕
             </button>
@@ -113,7 +112,7 @@ import { AuthService } from '../core/auth.service';
             [class.active]="filterRole() === 'all' && filterStatus() === 'all'"
             (click)="setFilter('all', 'all')"
           >
-            Alle ({{ totalCount() }})
+            {{ 'admin.filter_all' | transloco: { count: totalCount() } }}
           </button>
           <button
             type="button"
@@ -121,7 +120,7 @@ import { AuthService } from '../core/auth.service';
             [class.active]="filterStatus() === 'active'"
             (click)="setFilter('all', 'active')"
           >
-            Nur Aktive
+            {{ 'admin.filter_active' | transloco: { count: activeCount() } }}
           </button>
           <button
             type="button"
@@ -129,7 +128,7 @@ import { AuthService } from '../core/auth.service';
             [class.active]="filterStatus() === 'deactivated'"
             (click)="setFilter('all', 'deactivated')"
           >
-            Deaktivierte
+            {{ 'admin.filter_deactivated' | transloco: { count: deactivatedCount() } }}
           </button>
           <button
             type="button"
@@ -137,7 +136,7 @@ import { AuthService } from '../core/auth.service';
             [class.active]="filterRole() === 'moderator'"
             (click)="setFilter('moderator', 'all')"
           >
-            Moderatoren
+            {{ 'admin.filter_mods' | transloco: { count: moderatorCount() } }}
           </button>
           <button
             type="button"
@@ -145,7 +144,7 @@ import { AuthService } from '../core/auth.service';
             [class.active]="filterRole() === 'admin'"
             (click)="setFilter('admin', 'all')"
           >
-            Admins
+            {{ 'admin.filter_admins' | transloco: { count: adminCount() } }}
           </button>
         </div>
       </section>
@@ -154,13 +153,13 @@ import { AuthService } from '../core/auth.service';
       @if (isLoading()) {
         <div class="loading-state">
           <span class="material-symbols-rounded spin">sync</span>
-          <span>Lade Nutzer der Lichtung…</span>
+          <span>{{ 'admin.loading_users' | transloco }}</span>
         </div>
       } @else if (filteredUsers().length === 0) {
         <div class="empty-state enchanted-glass-card">
           <span class="empty-icon">🍃</span>
-          <h3>Keine Waldnutzer gefunden</h3>
-          <p>Es entsprechen keine Nutzer den gewählten Filterkriterien.</p>
+          <h3>{{ 'admin.empty_users_title' | transloco }}</h3>
+          <p>{{ 'admin.empty_users_desc' | transloco }}</p>
         </div>
       } @else {
         <div class="users-list">
@@ -172,23 +171,23 @@ import { AuthService } from '../core/auth.service';
                   <div class="name-row">
                     <h2 class="user-name">{{ u.displayName }}</h2>
                     @if (u.id === auth.user()?.id) {
-                      <span class="self-tag">(Du)</span>
+                      <span class="self-tag">({{ 'common.you' | transloco }})</span>
                     }
 
                     <!-- Rollen-Badge -->
                     @if (u.role === 'admin') {
-                      <span class="badge badge-admin">👑 Admin</span>
+                      <span class="badge badge-admin">{{ 'admin.badge_admin' | transloco }}</span>
                     } @else if (u.role === 'moderator') {
-                      <span class="badge badge-mod">🦉 Moderator</span>
+                      <span class="badge badge-mod">{{ 'admin.badge_mod' | transloco }}</span>
                     } @else {
-                      <span class="badge badge-user">🌿 Nutzer</span>
+                      <span class="badge badge-user">{{ 'admin.badge_user' | transloco }}</span>
                     }
 
                     <!-- Status-Badge -->
                     @if (u.isActive) {
-                      <span class="badge badge-active">🟢 Aktiv</span>
+                      <span class="badge badge-active">{{ 'admin.badge_active' | transloco }}</span>
                     } @else {
-                      <span class="badge badge-deactivated">🔴 Deaktiviert</span>
+                      <span class="badge badge-deactivated">{{ 'admin.badge_deactivated' | transloco }}</span>
                     }
                   </div>
 
@@ -215,7 +214,7 @@ import { AuthService } from '../core/auth.service';
                     } @else {
                       <span class="detail-item text-muted">
                         <span class="material-symbols-rounded">no_accounts</span>
-                        <span>Ohne E-Mail (anonym)</span>
+                        <span>{{ 'admin.no_email' | transloco }}</span>
                         @if (auth.isAdmin()) {
                           <button
                             type="button"
@@ -232,7 +231,7 @@ import { AuthService } from '../core/auth.service';
 
                     <span class="detail-item">
                       <span class="material-symbols-rounded">forest</span>
-                      {{ u.jarsCount }} {{ u.jarsCount === 1 ? 'Glas' : 'Gläser' }}
+                      {{ u.jarsCount }} {{ u.jarsCount === 1 ? ('admin.jar_singular' | transloco) : ('admin.jar_plural' | transloco) }}
                     </span>
 
                     <span class="detail-item">
@@ -245,13 +244,13 @@ import { AuthService } from '../core/auth.service';
                     <div class="inline-email-editor">
                       <div class="email-editor-label">
                         <span class="material-symbols-rounded">mail</span>
-                        <span>E-Mail-Adresse für {{ u.displayName }} festlegen:</span>
+                        <span>{{ 'admin.set_email_for' | transloco: { name: u.displayName } }}</span>
                       </div>
                       <div class="email-editor-row">
                         <input
                           type="email"
                           class="email-input"
-                          placeholder="waldfreund@beispiel.de"
+                          [placeholder]="'admin.email_placeholder' | transloco"
                           [value]="editingEmailValue()"
                           (input)="onEditingEmailInput($event)"
                           (keydown.enter)="saveUserEmail(u)"
@@ -266,7 +265,7 @@ import { AuthService } from '../core/auth.service';
                           title="E-Mail speichern"
                         >
                           <span class="material-symbols-rounded">save</span>
-                          <span>Speichern</span>
+                          <span>{{ 'common.save' | transloco }}</span>
                         </button>
                         @if (u.email) {
                           <button
@@ -277,7 +276,7 @@ import { AuthService } from '../core/auth.service';
                             title="E-Mail entfernen"
                           >
                             <span class="material-symbols-rounded">delete_sweep</span>
-                            <span>Entfernen</span>
+                            <span>{{ 'admin.remove' | transloco }}</span>
                           </button>
                         }
                         <button
@@ -286,7 +285,7 @@ import { AuthService } from '../core/auth.service';
                           [disabled]="isProcessing(u.id)"
                           (click)="cancelEditingEmail()"
                         >
-                          Abbrechen
+                          {{ 'common.cancel' | transloco }}
                         </button>
                       </div>
                     </div>
@@ -307,7 +306,7 @@ import { AuthService } from '../core/auth.service';
                       title="Diesen Nutzer zum Moderator ernennen"
                     >
                       <span class="material-symbols-rounded">shield_person</span>
-                      <span>Zu Moderator ernennen</span>
+                      <span>{{ 'admin.btn_make_mod' | transloco }}</span>
                     </button>
                   } @else if (u.role === 'moderator') {
                     <button
@@ -318,7 +317,7 @@ import { AuthService } from '../core/auth.service';
                       title="Moderator-Rolle entziehen"
                     >
                       <span class="material-symbols-rounded">person_remove</span>
-                      <span>Moderator-Rolle entziehen</span>
+                      <span>{{ 'admin.btn_revoke_mod' | transloco }}</span>
                     </button>
                   }
                 }
@@ -334,7 +333,7 @@ import { AuthService } from '../core/auth.service';
                       title="Nutzer vorübergehend sperren"
                     >
                       <span class="material-symbols-rounded">block</span>
-                      <span>Deaktivieren</span>
+                      <span>{{ 'admin.action_deactivate' | transloco }}</span>
                     </button>
                   } @else {
                     <button
@@ -345,7 +344,7 @@ import { AuthService } from '../core/auth.service';
                       title="Nutzerkonto wieder freigeben"
                     >
                       <span class="material-symbols-rounded">check_circle</span>
-                      <span>Reaktivieren</span>
+                      <span>{{ 'admin.action_activate' | transloco }}</span>
                     </button>
                   }
                 }
@@ -354,21 +353,21 @@ import { AuthService } from '../core/auth.service';
                 @if (canDeleteUser(u)) {
                   @if (confirmDeleteId() === u.id) {
                     <div class="inline-confirm-box">
-                      <span>Nutzer restlos löschen?</span>
+                      <span>{{ 'admin.confirm_delete_prompt' | transloco }}</span>
                       <button
                         type="button"
                         class="confirm-yes-btn"
                         [disabled]="isProcessing(u.id)"
                         (click)="executeDelete(u)"
                       >
-                        Ja, löschen
+                        {{ 'admin.confirm_delete_yes' | transloco }}
                       </button>
                       <button
                         type="button"
                         class="confirm-no-btn"
                         (click)="confirmDeleteId.set(null)"
                       >
-                        Abbrechen
+                        {{ 'common.cancel' | transloco }}
                       </button>
                     </div>
                   } @else {
@@ -380,7 +379,7 @@ import { AuthService } from '../core/auth.service';
                       title="Nutzerkonto und Berechtigungen restlos löschen"
                     >
                       <span class="material-symbols-rounded">delete</span>
-                      <span>Löschen</span>
+                      <span>{{ 'admin.action_delete' | transloco }}</span>
                     </button>
                   }
                 }
@@ -1065,6 +1064,8 @@ export class AdminConsolePageComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly langService = inject(LanguageService);
 
   readonly users = signal<AdminUserListItem[]>([]);
   readonly isLoading = signal(false);
@@ -1116,7 +1117,7 @@ export class AdminConsolePageComponent implements OnInit {
       const data = await this.adminService.getUsers();
       this.users.set(data);
     } catch {
-      this.snackBar.open('Fehler beim Laden der Waldnutzer.', 'OK', { duration: 3500 });
+      this.snackBar.open(this.langService.translate('admin.load_error'), this.langService.translate('common.ok'), { duration: 3500 });
     } finally {
       this.isLoading.set(false);
     }
@@ -1176,7 +1177,7 @@ export class AdminConsolePageComponent implements OnInit {
     const rawVal = this.editingEmailValue().trim().toLowerCase();
     if (rawVal) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawVal)) {
-        this.snackBar.open('Bitte eine gültige E-Mail-Adresse eingeben.', 'OK', { duration: 3500 });
+        this.snackBar.open(this.langService.translate('admin.invalid_email'), this.langService.translate('common.ok'), { duration: 3500 });
         return;
       }
     }
@@ -1187,9 +1188,9 @@ export class AdminConsolePageComponent implements OnInit {
       this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
       this.cancelEditingEmail();
       const actionText = rawVal
-        ? `E-Mail für ${target.displayName} gespeichert.`
-        : `E-Mail für ${target.displayName} entfernt.`;
-      this.snackBar.open(actionText, 'OK', { duration: 3000 });
+        ? this.langService.translate('admin.email_saved', { name: target.displayName })
+        : this.langService.translate('admin.email_removed', { name: target.displayName });
+      this.snackBar.open(actionText, this.langService.translate('common.ok'), { duration: 3000 });
 
       if (target.id === this.auth.user()?.id) {
         await this.auth.refreshMe();
@@ -1197,8 +1198,8 @@ export class AdminConsolePageComponent implements OnInit {
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Speichern der E-Mail fehlgeschlagen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+        this.langService.translate('admin.save_email_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isProcessingId.set(null);
     }
@@ -1211,7 +1212,7 @@ export class AdminConsolePageComponent implements OnInit {
       const updated = await this.adminService.updateEmail(target.id, null);
       this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
       this.cancelEditingEmail();
-      this.snackBar.open(`E-Mail für ${target.displayName} entfernt.`, 'OK', { duration: 3000 });
+      this.snackBar.open(this.langService.translate('admin.email_removed', { name: target.displayName }), this.langService.translate('common.ok'), { duration: 3000 });
 
       if (target.id === this.auth.user()?.id) {
         await this.auth.refreshMe();
@@ -1219,8 +1220,8 @@ export class AdminConsolePageComponent implements OnInit {
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Entfernen der E-Mail fehlgeschlagen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+        this.langService.translate('admin.remove_email_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isProcessingId.set(null);
     }
@@ -1231,11 +1232,11 @@ export class AdminConsolePageComponent implements OnInit {
     try {
       const updated = await this.adminService.updateRole(target.id, newRole);
       this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
-      const roleName = newRole === 'moderator' ? 'Moderator' : 'Nutzer';
-      this.snackBar.open(`${target.displayName} ist jetzt ${roleName}.`, 'OK', { duration: 3000 });
+      const roleName = newRole === 'moderator' ? this.langService.translate('admin.role_mod') : this.langService.translate('admin.role_user');
+      this.snackBar.open(this.langService.translate('admin.role_changed', { name: target.displayName, role: roleName }), this.langService.translate('common.ok'), { duration: 3000 });
     } catch (err: unknown) {
-      const msg = (err as { error?: { message?: string } })?.error?.message || 'Rollenänderung fehlgeschlagen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+      const msg = (err as { error?: { message?: string } })?.error?.message || this.langService.translate('admin.role_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isProcessingId.set(null);
     }
@@ -1246,11 +1247,11 @@ export class AdminConsolePageComponent implements OnInit {
     try {
       const updated = await this.adminService.updateStatus(target.id, isActive);
       this.users.update((list) => list.map((u) => (u.id === target.id ? updated : u)));
-      const actionName = isActive ? 'reaktiviert' : 'deaktiviert';
-      this.snackBar.open(`${target.displayName} wurde ${actionName}.`, 'OK', { duration: 3000 });
+      const actionName = isActive ? this.langService.translate('admin.action_activate') : this.langService.translate('admin.action_deactivate');
+      this.snackBar.open(this.langService.translate('admin.status_changed', { name: target.displayName, action: actionName }), this.langService.translate('common.ok'), { duration: 3000 });
     } catch (err: unknown) {
-      const msg = (err as { error?: { message?: string } })?.error?.message || 'Statusänderung fehlgeschlagen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+      const msg = (err as { error?: { message?: string } })?.error?.message || this.langService.translate('admin.status_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isProcessingId.set(null);
     }
@@ -1262,10 +1263,10 @@ export class AdminConsolePageComponent implements OnInit {
       await this.adminService.deleteUser(target.id);
       this.users.update((list) => list.filter((u) => u.id !== target.id));
       this.confirmDeleteId.set(null);
-      this.snackBar.open(`${target.displayName} wurde restlos gelöscht.`, 'OK', { duration: 3000 });
+      this.snackBar.open(this.langService.translate('admin.user_deleted', { name: target.displayName }), this.langService.translate('common.ok'), { duration: 3000 });
     } catch (err: unknown) {
-      const msg = (err as { error?: { message?: string } })?.error?.message || 'Löschen fehlgeschlagen.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+      const msg = (err as { error?: { message?: string } })?.error?.message || this.langService.translate('admin.delete_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isProcessingId.set(null);
     }
@@ -1274,11 +1275,14 @@ export class AdminConsolePageComponent implements OnInit {
   formatDate(isoStr?: string): string {
     if (!isoStr) return '';
     try {
-      return new Date(isoStr).toLocaleDateString('de-DE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
+      return new Date(isoStr).toLocaleDateString(
+        this.langService.currentLang() === 'en' ? 'en-US' : 'de-DE',
+        {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        },
+      );
     } catch {
       return isoStr;
     }

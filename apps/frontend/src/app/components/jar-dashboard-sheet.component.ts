@@ -8,15 +8,17 @@ import { FormsModule } from '@angular/forms';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatRippleModule } from '@angular/material/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { JarSummary } from '@memoryjar/shared-types';
 import { ForestStoreService } from '../core/forest-store.service';
+import { LanguageService } from '../core/language.service';
 
 type DashboardTab = 'list' | 'create' | 'join';
 
 @Component({
   selector: 'mj-jar-dashboard-sheet',
   standalone: true,
-  imports: [FormsModule, MatRippleModule],
+  imports: [FormsModule, MatRippleModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="dashboard-sheet">
@@ -24,10 +26,10 @@ type DashboardTab = 'list' | 'create' | 'join';
 
       <header class="dash-header">
         <div>
-          <span class="eyebrow">🌲 Deine Waldlichtungen</span>
-          <h2>Erinnerungsgläser</h2>
+          <span class="eyebrow">{{ 'dashboard.eyebrow' | transloco }}</span>
+          <h2>{{ 'dashboard.title' | transloco }}</h2>
         </div>
-        <button type="button" class="close-btn" (click)="close()" aria-label="Schließen">
+        <button type="button" class="close-btn" (click)="close()" [attr.aria-label]="'common.close' | transloco">
           <span class="material-symbols-rounded">close</span>
         </button>
       </header>
@@ -40,7 +42,7 @@ type DashboardTab = 'list' | 'create' | 'join';
           [class.active]="mode() === 'list'"
           (click)="mode.set('list')"
         >
-          Alle Gläser ({{ store.jars().length }})
+          {{ 'dashboard.tab_list' | transloco: { count: store.jars().length } }}
         </button>
         <button
           type="button"
@@ -48,7 +50,7 @@ type DashboardTab = 'list' | 'create' | 'join';
           [class.active]="mode() === 'create'"
           (click)="openCreateTab()"
         >
-          + Neues Glas
+          {{ 'dashboard.tab_create' | transloco }}
         </button>
         <button
           type="button"
@@ -56,7 +58,7 @@ type DashboardTab = 'list' | 'create' | 'join';
           [class.active]="mode() === 'join'"
           (click)="mode.set('join')"
         >
-          Code einlösen
+          {{ 'dashboard.tab_join' | transloco }}
         </button>
       </div>
 
@@ -81,28 +83,28 @@ type DashboardTab = 'list' | 'create' | 'join';
                 <div class="jar-title-row">
                   <span class="jar-name">{{ jar.title }}</span>
                   @if (store.activeJar()?.id === jar.id) {
-                    <span class="active-tag">Aktiv</span>
+                    <span class="active-tag">{{ 'dashboard.active_tag' | transloco }}</span>
                   }
                 </div>
                 <span class="partner-sub">
                   @if (jar.partner) {
-                    Mit {{ jar.partner.displayName }} · {{ jar.totalEntriesCount }} Momente
+                    {{ 'dashboard.with_partner_sub' | transloco: { name: jar.partner.displayName, count: jar.totalEntriesCount } }}
                   } @else {
-                    Wartet auf Bestie · Code: <strong>{{ jar.inviteCode }}</strong>
+                    {{ 'dashboard.waiting_sub' | transloco: { code: jar.inviteCode } }}
                   }
                 </span>
 
                 <div class="today-status-row">
                   @if (jar.pendingNudge) {
-                    <span class="status-nudge">✨ {{ jar.pendingNudge.fromDisplayName }} hat dich angestupst</span>
+                    <span class="status-nudge">{{ 'dashboard.status_nudge' | transloco: { name: jar.pendingNudge.fromDisplayName } }}</span>
                   } @else if (jar.myTodayFilled && jar.partnerTodayFilled) {
-                    <span class="status-complete">🌟 Beide Momente leuchten heute</span>
+                    <span class="status-complete">{{ 'dashboard.status_complete' | transloco }}</span>
                   } @else if (jar.myTodayFilled) {
-                    <span class="status-half">💛 Dein Moment leuchtet bereits</span>
+                    <span class="status-half">{{ 'dashboard.status_half_me' | transloco }}</span>
                   } @else if (jar.partnerTodayFilled) {
-                    <span class="status-half">🌿 {{ jar.partner?.displayName }} hat heute geteilt</span>
+                    <span class="status-half">{{ 'dashboard.status_half_partner' | transloco: { name: jar.partner?.displayName } }}</span>
                   } @else {
-                    <span class="status-idle">🌙 Heute noch still</span>
+                    <span class="status-idle">{{ 'dashboard.status_idle' | transloco }}</span>
                   }
                 </div>
               </div>
@@ -111,10 +113,10 @@ type DashboardTab = 'list' | 'create' | 'join';
             </button>
           } @empty {
             <div class="empty-clearing">
-              <p>Noch steht kein Erinnerungsglas auf deiner Lichtung.</p>
+              <p>{{ 'dashboard.empty_text' | transloco }}</p>
               <div class="empty-actions">
                 <button type="button" class="golden-glow-btn" (click)="openCreateTab()">
-                  + Erstes Glas aufstellen
+                  {{ 'dashboard.empty_btn' | transloco }}
                 </button>
               </div>
             </div>
@@ -122,7 +124,7 @@ type DashboardTab = 'list' | 'create' | 'join';
         </div>
         @if (store.jars().length > 1) {
           <p class="swipe-tip">
-            💡 Tipp: Auf der Hauptansicht kannst du durch horizontales Wischen direkt zwischen deinen Gläsern wechseln.
+            {{ 'dashboard.swipe_tip' | transloco }}
           </p>
         }
       }
@@ -131,15 +133,15 @@ type DashboardTab = 'list' | 'create' | 'join';
         <div class="sub-panel">
           @if (!newlyCreatedJar()) {
             <p class="panel-desc">
-              Stelle ein neues Erinnerungsglas für dich und genau einen Lieblingsmenschen auf.
+              {{ 'dashboard.panel_create_desc' | transloco }}
             </p>
-            <label class="field-label" for="jarTitleInput">Name eurer Lichtung / eures Glases</label>
+            <label class="field-label" for="jarTitleInput">{{ 'dashboard.panel_create_title_label' | transloco }}</label>
             <input
               id="jarTitleInput"
               type="text"
               class="forest-input"
               maxlength="50"
-              placeholder="z. B. Abendlicht mit Clara"
+              [placeholder]="'dashboard.panel_create_placeholder' | transloco"
               [ngModel]="newJarTitle()"
               (ngModelChange)="newJarTitle.set($event)"
             />
@@ -150,20 +152,20 @@ type DashboardTab = 'list' | 'create' | 'join';
               (click)="createNewJar()"
             >
               <span class="material-symbols-rounded">local_florist</span>
-              <span>{{ isBusy() ? 'Glas wird geformt…' : 'Glas aufstellen & Link erhalten' }}</span>
+              <span>{{ isBusy() ? ('dashboard.btn_forming' | transloco) : ('dashboard.btn_create_submit' | transloco) }}</span>
             </button>
           } @else {
             <div class="invite-ready-card">
-              <div class="sparkle-head">✨ Euer Glas steht bereit!</div>
-              <p>Teile diesen Code oder Link mit deinem Bestie (keine Registrierung nötig):</p>
+              <div class="sparkle-head">{{ 'dashboard.ready_title' | transloco }}</div>
+              <p>{{ 'dashboard.ready_desc' | transloco }}</p>
               <div class="code-box">{{ newlyCreatedJar()!.inviteCode }}</div>
               <div class="share-actions">
                 <button type="button" class="golden-glow-btn" (click)="shareInvite(newlyCreatedJar()!)">
                   <span class="material-symbols-rounded">share</span>
-                  <span>Einladungslink teilen</span>
+                  <span>{{ 'dashboard.btn_share_invite' | transloco }}</span>
                 </button>
                 <button type="button" class="forest-ghost-btn" (click)="selectAndClose(newlyCreatedJar()!.id)">
-                  Zum Glas öffnen
+                  {{ 'dashboard.btn_open_jar' | transloco }}
                 </button>
               </div>
             </div>
@@ -174,9 +176,9 @@ type DashboardTab = 'list' | 'create' | 'join';
       @if (mode() === 'join') {
         <div class="sub-panel">
           <p class="panel-desc">
-            Hat dir jemand einen Bestie-Code geschickt? Gib ihn hier ein, um euer gemeinsames Glas zu verbinden.
+            {{ 'dashboard.panel_join_desc' | transloco }}
           </p>
-          <label class="field-label" for="inviteCodeInput">Bestie-Code</label>
+          <label class="field-label" for="inviteCodeInput">{{ 'dashboard.panel_join_code_label' | transloco }}</label>
           <input
             id="inviteCodeInput"
             type="text"
@@ -193,7 +195,7 @@ type DashboardTab = 'list' | 'create' | 'join';
             (click)="redeemCode()"
           >
             <span class="material-symbols-rounded">diversity_1</span>
-            <span>{{ isBusy() ? 'Verbinde…' : 'Mit Bestie verbinden' }}</span>
+            <span>{{ isBusy() ? ('dashboard.btn_connecting' | transloco) : ('dashboard.btn_join_submit' | transloco) }}</span>
           </button>
         </div>
       }
@@ -517,6 +519,8 @@ export class JarDashboardSheetComponent {
   readonly store = inject(ForestStoreService);
   private readonly sheetRef = inject(MatBottomSheetRef<JarDashboardSheetComponent>);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly langService = inject(LanguageService);
 
   readonly mode = signal<DashboardTab>('list');
   readonly newJarTitle = signal<string>('');
@@ -543,15 +547,16 @@ export class JarDashboardSheetComponent {
     if (this.isBusy()) return;
     this.isBusy.set(true);
     try {
+      const defaultTitle = this.langService.translate('dashboard.default_new_jar_title');
       const created = await this.store.createJar(
-        this.newJarTitle().trim() || 'Unsere Waldlichtung',
+        this.newJarTitle().trim() || defaultTitle,
       );
       this.newlyCreatedJar.set(created);
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Glas konnte nicht erstellt werden.';
-      this.snackBar.open(msg, 'OK', { duration: 3500 });
+        this.langService.translate('dashboard.error_create');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 3500 });
     } finally {
       this.isBusy.set(false);
     }
@@ -559,23 +564,26 @@ export class JarDashboardSheetComponent {
 
   async shareInvite(jar: JarSummary): Promise<void> {
     const url = `${window.location.origin}/invite/${jar.inviteCode}`;
-    const shareText = `✨ Komm mit mir auf unsere eigene kleine Waldlichtung in MemoryJar ("${jar.title}")! Code: ${jar.inviteCode}`;
+    const shareText = this.langService.translate('dashboard.share_text', {
+      title: jar.title,
+      code: jar.inviteCode,
+    });
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'MemoryJar Einladung',
+          title: 'MemoryJar',
           text: shareText,
           url,
         });
         return;
       } catch {
-        // Nutzer hat Share-Sheet geschlossen -> Fallback auf Zwischenablage
+        // Fallback to clipboard
       }
     }
 
     await navigator.clipboard?.writeText(url);
-    this.snackBar.open('🔗 Einladungslink in die Zwischenablage kopiert!', undefined, {
+    this.snackBar.open(this.langService.translate('common.copied'), undefined, {
       duration: 3000,
     });
   }
@@ -588,7 +596,7 @@ export class JarDashboardSheetComponent {
     try {
       const joined = await this.store.joinJarByCode(code);
       this.snackBar.open(
-        `🌿 Verbunden! Ihr teilt jetzt "${joined.title}".`,
+        this.langService.translate('dashboard.connected_success', { title: joined.title }),
         undefined,
         { duration: 3500 },
       );
@@ -605,8 +613,8 @@ export class JarDashboardSheetComponent {
         return;
       }
       this.snackBar.open(
-        errBody?.message || 'Code konnte nicht eingelöst werden.',
-        'OK',
+        errBody?.message || this.langService.translate('dashboard.error_join'),
+        this.langService.translate('common.ok'),
         { duration: 4000 },
       );
     } finally {

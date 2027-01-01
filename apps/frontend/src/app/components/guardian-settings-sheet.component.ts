@@ -9,17 +9,19 @@ import { Router } from '@angular/router';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { APP_VERSION } from '@memoryjar/shared-types';
 import { AuthService } from '../core/auth.service';
 import { ForestStoreService } from '../core/forest-store.service';
 import { PushNotificationService } from '../core/push-notification.service';
+import { LanguageService } from '../core/language.service';
 
 const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿', '🍄'];
 
 @Component({
   selector: 'mj-guardian-settings-sheet',
   standalone: true,
-  imports: [FormsModule, MatSlideToggleModule],
+  imports: [FormsModule, MatSlideToggleModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-sheet">
@@ -27,10 +29,10 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
 
       <header class="sheet-header">
         <div>
-          <span class="eyebrow">🦉 Hüter-Profil & Rituale</span>
-          <h2>Deine Einstellungen</h2>
+          <span class="eyebrow">{{ 'settings.eyebrow' | transloco }}</span>
+          <h2>{{ 'settings.title' | transloco }}</h2>
         </div>
-        <button type="button" class="close-btn" (click)="close()" aria-label="Schließen">
+        <button type="button" class="close-btn" (click)="close()" [attr.aria-label]="'common.close' | transloco">
           <span class="material-symbols-rounded">close</span>
         </button>
       </header>
@@ -38,7 +40,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
       <div class="scroll-body">
         <!-- 1. Name & Waldgeist-Avatar -->
         <section class="settings-block">
-          <h3>Dein Waldgeist & Name</h3>
+          <h3>{{ 'settings.spirit_and_name' | transloco }}</h3>
           <div class="spirit-picker">
             @for (sp of spirits; track sp) {
               <button
@@ -57,7 +59,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
               type="text"
               class="forest-input"
               maxlength="40"
-              placeholder="Dein Anzeigename"
+              [placeholder]="'settings.display_name_placeholder' | transloco"
               [ngModel]="displayName()"
               (ngModelChange)="displayName.set($event)"
             />
@@ -67,7 +69,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
               [disabled]="!displayName().trim() || isSavingProfile()"
               (click)="saveProfile()"
             >
-              Speichern
+              {{ 'common.save' | transloco }}
             </button>
           </div>
         </section>
@@ -76,8 +78,8 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
         <section class="settings-block">
           <div class="row-between">
             <div>
-              <h3>Sanfte Tageserinnerung</h3>
-              <p class="hint">Maximal einmal täglich ein leises Leuchten – ganz ohne Spam.</p>
+              <h3>{{ 'settings.daily_reminder' | transloco }}</h3>
+              <p class="hint">{{ 'settings.daily_reminder_hint' | transloco }}</p>
             </div>
             <mat-slide-toggle
               [checked]="reminderEnabled()"
@@ -87,7 +89,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
 
           @if (reminderEnabled()) {
             <div class="inline-field mt-8">
-              <label class="time-label" for="remTime">Uhrzeit:</label>
+              <label class="time-label" for="remTime">{{ 'settings.reminder_time' | transloco }}</label>
               <input
                 id="remTime"
                 type="time"
@@ -99,16 +101,49 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
           }
         </section>
 
-        <!-- 3. Optionale Magic-Link E-Mail Absicherung (für Handywechsel) -->
+        <!-- 3. Sprache / Language -->
         <section class="settings-block">
-          <h3>Konto für Handywechsel absichern</h3>
+          <h3>{{ 'settings.language' | transloco }}</h3>
+          <p class="hint">{{ 'settings.language_hint' | transloco }}</p>
+
+          <div class="lang-selector-row">
+            <button
+              type="button"
+              class="lang-pill"
+              [class.active]="langService.preference() === 'system'"
+              (click)="langService.setPreference('system')"
+            >
+              🌐 {{ 'settings.lang_system' | transloco }}
+            </button>
+            <button
+              type="button"
+              class="lang-pill"
+              [class.active]="langService.preference() === 'de'"
+              (click)="langService.setPreference('de')"
+            >
+              🇩🇪 {{ 'settings.lang_de' | transloco }}
+            </button>
+            <button
+              type="button"
+              class="lang-pill"
+              [class.active]="langService.preference() === 'en'"
+              (click)="langService.setPreference('en')"
+            >
+              🇬🇧 {{ 'settings.lang_en' | transloco }}
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. Optionale Magic-Link E-Mail Absicherung (für Handywechsel) -->
+        <section class="settings-block">
+          <h3>{{ 'settings.email_backup' | transloco }}</h3>
           @if (auth.user()?.isEmailVerified && auth.user()?.email) {
             <p class="verified-badge">
-              ✅ Abgesichert mit <strong>{{ auth.user()!.email }}</strong>
+              {{ 'settings.email_verified' | transloco: { email: auth.user()!.email } }}
             </p>
           } @else {
             <p class="hint">
-              Optional: Hinterlege deine E-Mail, um dich später per Magic-Link oder Login-Code (ohne Passwort) auf anderen Geräten anzumelden.
+              {{ 'settings.email_backup_hint' | transloco }}
             </p>
             <div class="inline-field mt-8">
               <input
@@ -124,7 +159,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
                 [disabled]="!emailInput().trim() || isSendingMagic()"
                 (click)="sendMagicBackupLink()"
               >
-                Link & Code
+                {{ 'settings.btn_send_magic' | transloco }}
               </button>
             </div>
             @if (magicLinkSent()) {
@@ -134,7 +169,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
                   inputmode="numeric"
                   maxlength="7"
                   class="forest-input code-input-small"
-                  placeholder="6-stelliger Code"
+                  [placeholder]="'settings.code_placeholder' | transloco"
                   [ngModel]="magicCodeInput()"
                   (ngModelChange)="magicCodeInput.set($event)"
                   (keyup.enter)="verifyMagicCode()"
@@ -145,7 +180,7 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
                   [disabled]="!magicCodeInput().trim() || isVerifyingMagicCode()"
                   (click)="verifyMagicCode()"
                 >
-                  Code bestätigen
+                  {{ 'settings.btn_verify_code' | transloco }}
                 </button>
               </div>
             }
@@ -172,14 +207,14 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
           }
         </section>
 
-        <!-- 4. Waldwache / Admin- & Moderationsbereich -->
+        <!-- 5. Waldwache / Admin- & Moderationsbereich -->
         @if (auth.canAccessAdmin()) {
           <section class="settings-block admin-shortcut-block">
             <div class="row-between">
               <div>
-                <h3>🛡️ Waldwache & Moderation</h3>
+                <h3>{{ 'settings.admin_section_title' | transloco }}</h3>
                 <p class="hint">
-                  Nutzer verwalten, Moderatoren ernennen, Konten deaktivieren oder löschen.
+                  {{ 'settings.admin_section_hint' | transloco }}
                 </p>
               </div>
             </div>
@@ -189,21 +224,21 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
               (click)="openAdminConsole()"
             >
               <span class="material-symbols-rounded">admin_panel_settings</span>
-              <span>Nutzerverwaltung öffnen</span>
+              <span>{{ 'settings.open_admin' | transloco }}</span>
             </button>
           </section>
         }
 
-        <!-- 4. Aktuelles Erinnerungsglas verwalten / restlos auflösen (Option B) -->
+        <!-- 6. Aktuelles Erinnerungsglas verwalten / restlos auflösen -->
         @if (store.activeJar(); as activeJar) {
           <section class="settings-block danger-zone">
-            <h3>Aktuelles Glas: „{{ activeJar.title }}“</h3>
+            <h3>{{ 'settings.current_jar' | transloco: { title: activeJar.title } }}</h3>
             @if (activeJar.status === 'pending') {
               <p class="hint">
-                Einladungs-Code: <strong>{{ activeJar.inviteCode }}</strong>
+                {{ 'settings.invite_code_label' | transloco: { code: activeJar.inviteCode } }}
               </p>
               <button type="button" class="forest-ghost-btn mb-10" (click)="copyCurrentInvite(activeJar.inviteCode)">
-                🔗 Einladungslink kopieren
+                {{ 'settings.btn_copy_invite' | transloco }}
               </button>
             }
 
@@ -213,19 +248,20 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
                 class="dissolve-btn"
                 (click)="confirmingDelete.set(true)"
               >
-                🗑️ Dieses Erinnerungsglas auflösen…
+                {{ 'settings.btn_dissolve' | transloco }}
               </button>
             } @else {
               <div class="confirm-delete-box">
                 <p>
-                  <strong>Wirklich restlos löschen?</strong> Das Glas „{{ activeJar.title }}“ und alle darin verschlüsselten Erinnerungen werden für euch beide unwiderruflich aus der Datenbank entfernt.
+                  <strong>{{ 'settings.dissolve_confirm_title' | transloco }}</strong>
+                  {{ 'settings.dissolve_confirm_text' | transloco: { title: activeJar.title } }}
                 </p>
                 <div class="confirm-actions">
                   <button type="button" class="forest-ghost-btn" (click)="confirmingDelete.set(false)">
-                    Abbrechen
+                    {{ 'common.cancel' | transloco }}
                   </button>
                   <button type="button" class="confirm-danger-btn" (click)="dissolveActiveJar(activeJar.id)">
-                    Endgültig löschen
+                    {{ 'settings.btn_confirm_delete' | transloco }}
                   </button>
                 </div>
               </div>
@@ -380,6 +416,38 @@ const SPIRIT_AVATARS = ['🦊', '🦉', '🦌', '🦋', '🐿️', '🦔', '🌿
         max-width: 140px;
       }
 
+      .lang-selector-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .lang-pill {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--glass-border-strong);
+        background: rgba(12, 26, 17, 0.65);
+        color: var(--text-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.16s ease;
+
+        &.active {
+          background: rgba(255, 213, 79, 0.2);
+          border-color: rgba(255, 224, 130, 0.65);
+          color: var(--firefly-core);
+          box-shadow: 0 0 10px rgba(255, 202, 40, 0.16);
+        }
+
+        &:hover:not(.active) {
+          background: rgba(255, 255, 255, 0.08);
+          border-color: rgba(255, 224, 130, 0.4);
+        }
+      }
+
       .verified-badge {
         margin: 0;
         font-size: 0.84rem;
@@ -510,10 +578,12 @@ export class GuardianSettingsSheetComponent {
   readonly version = APP_VERSION;
   readonly auth = inject(AuthService);
   readonly store = inject(ForestStoreService);
+  readonly langService = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly pushService = inject(PushNotificationService);
   private readonly sheetRef = inject(MatBottomSheetRef<GuardianSettingsSheetComponent>);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
 
   readonly spirits = SPIRIT_AVATARS;
   readonly displayName = signal<string>(this.auth.user()?.displayName || '');
@@ -552,7 +622,7 @@ export class GuardianSettingsSheetComponent {
         avatarEmoji: this.avatarEmoji(),
       });
       await this.store.reloadJars(this.store.activeJar()?.id);
-      this.snackBar.open('🌿 Dein Hüter-Profil wurde aktualisiert.', undefined, {
+      this.snackBar.open(this.langService.translate('settings.profile_saved'), undefined, {
         duration: 2600,
       });
     } finally {
@@ -568,7 +638,7 @@ export class GuardianSettingsSheetComponent {
     if (enabled) {
       const pushRes = await this.pushService.enablePushNotifications();
       if (!pushRes.ok && pushRes.reason) {
-        this.snackBar.open(pushRes.reason, 'OK', { duration: 4500 });
+        this.snackBar.open(pushRes.reason, this.langService.translate('common.ok'), { duration: 4500 });
       }
     }
 
@@ -593,7 +663,7 @@ export class GuardianSettingsSheetComponent {
         timezone,
       },
     });
-    this.snackBar.open(`🕯️ Erinnerung auf ${time} Uhr gestellt.`, undefined, {
+    this.snackBar.open(this.langService.translate('settings.reminder_time_snack', { time }), undefined, {
       duration: 2200,
     });
   }
@@ -616,8 +686,8 @@ export class GuardianSettingsSheetComponent {
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Magic-Link konnte nicht gesendet werden.';
-      this.snackBar.open(msg, 'OK', { duration: 3800 });
+        this.langService.translate('settings.magic_send_error');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 3800 });
     } finally {
       this.isSendingMagic.set(false);
     }
@@ -635,14 +705,14 @@ export class GuardianSettingsSheetComponent {
       this.magicCodeInput.set('');
       this.devMagicPreview.set(null);
       this.devMagicCodePreview.set(null);
-      this.snackBar.open('✨ E-Mail-Adresse erfolgreich bestätigt!', undefined, {
+      this.snackBar.open(this.langService.translate('settings.email_verified_snack'), undefined, {
         duration: 3000,
       });
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Login-Code ist ungültig oder abgelaufen.';
-      this.snackBar.open(msg, 'OK', { duration: 3800 });
+        this.langService.translate('settings.invalid_code');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 3800 });
     } finally {
       this.isVerifyingMagicCode.set(false);
     }
@@ -651,20 +721,20 @@ export class GuardianSettingsSheetComponent {
   async copyCurrentInvite(code: string): Promise<void> {
     const url = `${window.location.origin}/invite/${code}`;
     await navigator.clipboard?.writeText(url);
-    this.snackBar.open('🔗 Einladungslink kopiert!', undefined, { duration: 2500 });
+    this.snackBar.open(this.langService.translate('common.copied'), undefined, { duration: 2500 });
   }
 
   async dissolveActiveJar(jarId: string): Promise<void> {
     try {
       await this.store.dissolveJar(jarId);
       this.snackBar.open(
-        '🍃 Das Erinnerungsglas und alle Einträge wurden restlos gelöscht.',
+        this.langService.translate('settings.dissolved_success'),
         undefined,
         { duration: 3600 },
       );
       this.sheetRef.dismiss();
     } catch {
-      this.snackBar.open('Löschen fehlgeschlagen – bist du online?', 'OK', {
+      this.snackBar.open(this.langService.translate('settings.dissolve_error'), this.langService.translate('common.ok'), {
         duration: 3500,
       });
     }

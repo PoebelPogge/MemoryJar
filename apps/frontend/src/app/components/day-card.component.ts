@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { MatRippleModule } from '@angular/material/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
   FOREST_REACTION_EMOJIS,
   JarParticipant,
@@ -14,16 +16,17 @@ import {
   TimelineDayCard,
 } from '@memoryjar/shared-types';
 import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
+import { LanguageService } from '../core/language.service';
 
 @Component({
   selector: 'mj-day-card',
   standalone: true,
-  imports: [MatRippleModule],
+  imports: [MatRippleModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
       class="day-card enchanted-glass-card"
-      [class.is-today]="dateHeading().badge === 'Heute'"
+      [class.is-today]="dateHeading().isToday"
     >
       <!-- Tages-Header mit Blätterranke & Offline-Indikator -->
       <header class="day-header">
@@ -35,8 +38,8 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
         </div>
 
         @if (day().pendingOfflineSync) {
-          <span class="offline-pill" title="Wird automatisch synchronisiert, sobald Empfang besteht">
-            🌙 Im Moos gespeichert
+          <span class="offline-pill" [title]="'common.saved_in_moss_tooltip' | transloco">
+            {{ 'common.saved_in_moss' | transloco }}
           </span>
         }
       </header>
@@ -48,7 +51,7 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
             <span class="author-chip">
               <span class="avatar-emoji">{{ me().avatarEmoji }}</span>
               <span class="author-name">{{ me().displayName }}</span>
-              <span class="you-tag">Du</span>
+              <span class="you-tag">{{ 'common.you' | transloco }}</span>
             </span>
 
             @if (day().myEntry && day().canWriteMyEntry) {
@@ -56,7 +59,7 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
                 type="button"
                 class="icon-edit-btn"
                 (click)="writeOrEditRequested.emit(day().localDate)"
-                aria-label="Eigenen Moment bearbeiten"
+                [attr.aria-label]="'timeline.edit_my_entry' | transloco"
               >
                 <span class="material-symbols-rounded">edit</span>
               </button>
@@ -82,7 +85,7 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
                 type="button"
                 class="reaction-add-btn"
                 (click)="togglePickerFor(myEntry.id)"
-                aria-label="Emoji-Reaktion hinzufügen"
+                [attr.aria-label]="'timeline.add_reaction' | transloco"
               >
                 <span>😊+</span>
               </button>
@@ -111,14 +114,14 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
               <span class="sparkle-icon">✨</span>
               <span>
                 {{
-                  dateHeading().badge === 'Heute'
-                    ? 'Was war heute dein schönster kleiner Augenblick?'
-                    : 'Diesen Tag noch sanft nachholen…'
+                  dateHeading().isToday
+                    ? ('timeline.prompt_today' | transloco)
+                    : ('timeline.prompt_past' | transloco)
                 }}
               </span>
             </button>
           } @else {
-            <p class="silent-forest-note">Ein stiller Tag im Moos.</p>
+            <p class="silent-forest-note">{{ 'timeline.waiting_both' | transloco }}</p>
           }
         </section>
 
@@ -132,7 +135,7 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
           <div class="slot-meta">
             <span class="author-chip">
               <span class="avatar-emoji">{{ partner()?.avatarEmoji || '🦋' }}</span>
-              <span class="author-name">{{ partner()?.displayName || 'Dein Bestie' }}</span>
+              <span class="author-name">{{ partner()?.displayName || ('sanctuary.waiting_for_bestie' | transloco) }}</span>
             </span>
           </div>
 
@@ -157,7 +160,7 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
                 type="button"
                 class="reaction-add-btn"
                 (click)="togglePickerFor(pEntry.id)"
-                aria-label="Auf Bestie-Moment mit Emoji reagieren"
+                [attr.aria-label]="'timeline.add_reaction' | transloco"
               >
                 <span>😊+</span>
               </button>
@@ -179,11 +182,11 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
           } @else {
             <p class="silent-forest-note">
               @if (!partner()) {
-                Lade deinen Bestie ein, um hier gemeinsam Momente zu sammeln.
-              } @else if (dateHeading().badge === 'Heute') {
-                {{ partner()!.displayName }} hat heute noch kein Licht ins Glas gelegt.
+                {{ 'sanctuary.waiting_card_title' | transloco }}
+              } @else if (dateHeading().isToday) {
+                {{ 'timeline.waiting_partner' | transloco: { name: partner()!.displayName } }}
               } @else {
-                Kein Eintrag von {{ partner()!.displayName }} an diesem Tag.
+                {{ 'timeline.waiting_both' | transloco }}
               }
             </p>
           }
@@ -494,6 +497,8 @@ import { formatForestDateHeading, getLocalTodayDate } from '../core/date-utils';
   ],
 })
 export class DayCardComponent {
+  private readonly langService = inject(LanguageService);
+
   readonly day = input.required<TimelineDayCard>();
   readonly me = input.required<JarParticipant>();
   readonly partner = input<JarParticipant | null>(null);
@@ -509,7 +514,11 @@ export class DayCardComponent {
   readonly openPickerEntryId = signal<string | null>(null);
 
   readonly dateHeading = computed(() =>
-    formatForestDateHeading(this.day().localDate, getLocalTodayDate()),
+    formatForestDateHeading(
+      this.day().localDate,
+      getLocalTodayDate(),
+      this.langService.currentLang(),
+    ),
   );
 
   togglePickerFor(entryId: string): void {

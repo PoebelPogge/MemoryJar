@@ -12,8 +12,10 @@ import {
   MatBottomSheetRef,
 } from '@angular/material/bottom-sheet';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { MAX_ENTRY_LENGTH, TimelineDayCard } from '@memoryjar/shared-types';
 import { ForestStoreService } from '../core/forest-store.service';
+import { LanguageService } from '../core/language.service';
 import {
   BackfillDayOption,
   getBackfillDayOptions,
@@ -28,17 +30,10 @@ export interface MomentComposerData {
   existingDays: TimelineDayCard[];
 }
 
-const GENTLE_PROMPTS = [
-  'Ein warmer Schluck Kaffee, ein Lachen, ein Sonnenstrahl durch die Bäume…',
-  'Welcher kleine Augenblick hat sich heute echt und gut angefühlt?',
-  'Kein großes Feuerwerk nötig – oft ist es ein einziger Satz oder Blick.',
-  'Worüber hast du dich heute im Stillen gefreut?',
-];
-
 @Component({
   selector: 'mj-moment-composer-sheet',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="composer-sheet">
@@ -46,17 +41,17 @@ const GENTLE_PROMPTS = [
 
       <header class="composer-header">
         <div>
-          <span class="eyebrow">✨ Pergament für {{ data.jarTitle }}</span>
-          <h2>Deinen schönsten Moment festhalten</h2>
+          <span class="eyebrow">{{ 'composer.eyebrow' | transloco: { title: data.jarTitle } }}</span>
+          <h2>{{ 'composer.title' | transloco }}</h2>
         </div>
-        <button type="button" class="close-btn" (click)="close()" aria-label="Schließen">
+        <button type="button" class="close-btn" (click)="close()" [attr.aria-label]="'common.close' | transloco">
           <span class="material-symbols-rounded">close</span>
         </button>
       </header>
 
       <!-- 3-Tage-Rückwirkungs-Wähler (Heute + bis zu 3 Tage zurück) -->
-      <div class="backfill-pills" role="tablist" aria-label="Tag auswählen">
-        @for (opt of dayOptions; track opt.localDate) {
+      <div class="backfill-pills" role="tablist" [attr.aria-label]="'composer.select_day' | transloco">
+        @for (opt of dayOptions(); track opt.localDate) {
           <button
             type="button"
             class="day-pill"
@@ -66,7 +61,7 @@ const GENTLE_PROMPTS = [
             <span class="pill-top">
               {{ opt.title }}
               @if (hasExistingEntryFor(opt.localDate)) {
-                <span class="filled-dot" title="Bereits ausgefüllt">●</span>
+                <span class="filled-dot" [title]="'composer.already_filled' | transloco">●</span>
               }
             </span>
             <span class="pill-sub">{{ opt.shortDate }}</span>
@@ -80,7 +75,7 @@ const GENTLE_PROMPTS = [
           class="parchment-textarea"
           rows="4"
           [maxLength]="maxLength"
-          [placeholder]="placeholderPrompt"
+          [placeholder]="placeholderPrompt()"
           [ngModel]="draftText()"
           (ngModelChange)="draftText.set($event)"
           autofocus
@@ -88,7 +83,11 @@ const GENTLE_PROMPTS = [
 
         <div class="parchment-footer">
           <span class="privacy-hint">
-            🔒 Verschlüsselt für dich{{ data.partnerName ? ' & ' + data.partnerName : '' }}
+            @if (data.partnerName) {
+              {{ 'composer.encrypted_for_two' | transloco: { partner: data.partnerName } }}
+            } @else {
+              {{ 'composer.encrypted_for_me' | transloco }}
+            }
           </span>
           <span class="char-counter" [class.near-limit]="draftText().length > maxLength - 40">
             {{ draftText().trim().length }} / {{ maxLength }}
@@ -104,7 +103,7 @@ const GENTLE_PROMPTS = [
           (click)="submitMoment()"
         >
           <span class="material-symbols-rounded">auto_awesome</span>
-          <span>{{ isSaving() ? 'Wird ins Glas gelegt…' : 'Moment ins Glas legen' }}</span>
+          <span>{{ isSaving() ? ('composer.saving' | transloco) : ('composer.submit' | transloco) }}</span>
         </button>
       </div>
     </div>
@@ -264,14 +263,27 @@ export class MomentComposerSheetComponent {
   private readonly sheetRef = inject(MatBottomSheetRef<MomentComposerSheetComponent>);
   private readonly store = inject(ForestStoreService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly transloco = inject(TranslocoService);
+  private readonly langService = inject(LanguageService);
 
   readonly maxLength = MAX_ENTRY_LENGTH;
-  readonly dayOptions: BackfillDayOption[];
+  readonly dayOptions = computed(() =>
+    getBackfillDayOptions(getLocalTodayDate(), this.langService.currentLang()),
+  );
   readonly selectedDate = signal<string>('');
   readonly draftText = signal<string>('');
   readonly isSaving = signal<boolean>(false);
-  readonly placeholderPrompt =
-    GENTLE_PROMPTS[Math.floor(Math.random() * GENTLE_PROMPTS.length)];
+  private readonly promptIndex = Math.floor(Math.random() * 4);
+
+  readonly placeholderPrompt = computed(() => {
+    // triggers on lang change as well
+    const lang = this.langService.currentLang();
+    const prompts = this.transloco.translate<string[]>('composer.prompts');
+    if (Array.isArray(prompts) && prompts.length > 0) {
+      return prompts[this.promptIndex % prompts.length];
+    }
+    return '';
+  });
 
   private readonly existingEntriesByDate = computed(() => {
     const map = new Map<string, string>();
@@ -285,9 +297,9 @@ export class MomentComposerSheetComponent {
 
   constructor(@Inject(MAT_BOTTOM_SHEET_DATA) public readonly data: MomentComposerData) {
     const today = getLocalTodayDate();
-    this.dayOptions = getBackfillDayOptions(today);
+    const options = this.dayOptions();
     const startDay =
-      data.initialDate && this.dayOptions.some((o) => o.localDate === data.initialDate)
+      data.initialDate && options.some((o) => o.localDate === data.initialDate)
         ? data.initialDate
         : today;
     this.selectDate(startDay);
@@ -320,16 +332,16 @@ export class MomentComposerSheetComponent {
       this.sheetRef.dismiss(true);
       this.snackBar.open(
         result.syncedImmediately
-          ? '✨ Dein Moment leuchtet jetzt sicher verschlüsselt im Glas!'
-          : '🌙 Offline im Moos bewahrt – fliegt automatisch ins Glas, sobald du Netz hast.',
+          ? this.langService.translate('composer.saved_online')
+          : this.langService.translate('composer.saved_offline'),
         undefined,
         { duration: 3400 },
       );
     } catch (err: unknown) {
       const msg =
         (err as { error?: { message?: string } })?.error?.message ||
-        'Moment konnte nicht gespeichert werden.';
-      this.snackBar.open(msg, 'OK', { duration: 4000 });
+        this.langService.translate('composer.error_saving');
+      this.snackBar.open(msg, this.langService.translate('common.ok'), { duration: 4000 });
     } finally {
       this.isSaving.set(false);
     }

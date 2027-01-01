@@ -1,7 +1,7 @@
 /**
  * Aktuelle Versionsnummer der Anwendung (SemVer).
  */
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 /**
  * Maximale Anzahl an Tagen, die rückwirkend eingetragen oder bearbeitet werden können.

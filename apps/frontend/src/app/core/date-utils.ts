@@ -27,23 +27,30 @@ export interface BackfillDayOption {
   shortDate: string;
 }
 
-export function getBackfillDayOptions(todayDate: string = getLocalTodayDate()): BackfillDayOption[] {
-  const labels = ['Heute', 'Gestern', 'Vor 2 Tagen', 'Vor 3 Tagen'];
+export function getBackfillDayOptions(
+  todayDate: string = getLocalTodayDate(),
+  lang: 'de' | 'en' = 'de',
+): BackfillDayOption[] {
+  const deLabels = ['Heute', 'Gestern', 'Vor 2 Tagen', 'Vor 3 Tagen'];
+  const enLabels = ['Today', 'Yesterday', '2 days ago', '3 days ago'];
+  const labels = lang === 'en' ? enLabels : deLabels;
+  const locale = lang === 'en' ? 'en-US' : 'de-DE';
   const options: BackfillDayOption[] = [];
 
   for (let offset = 0; offset <= MAX_BACKFILL_DAYS; offset++) {
     const dateStr = shiftLocalDate(todayDate, -offset);
     const [y, m, d] = dateStr.split('-').map(Number);
     const dt = new Date(y, m - 1, d);
-    const shortDate = new Intl.DateTimeFormat('de-DE', {
+    const shortDate = new Intl.DateTimeFormat(locale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
     }).format(dt);
 
+    const fallbackLabel = lang === 'en' ? `${offset} days ago` : `Vor ${offset} Tagen`;
     options.push({
       localDate: dateStr,
-      title: labels[offset] || `Vor ${offset} Tagen`,
+      title: labels[offset] || fallbackLabel,
       shortDate,
     });
   }
@@ -53,21 +60,24 @@ export function getBackfillDayOptions(todayDate: string = getLocalTodayDate()): 
 export function formatForestDateHeading(
   localDate: string,
   todayDate: string = getLocalTodayDate(),
-): { badge: string | null; formatted: string } {
+  lang: 'de' | 'en' = 'de',
+): { badge: string | null; formatted: string; isToday: boolean } {
   const diff = diffDaysLocal(todayDate, localDate);
   const [y, m, d] = localDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   const currentYear = Number(todayDate.slice(0, 4));
+  const locale = lang === 'en' ? 'en-US' : 'de-DE';
 
-  const formatted = new Intl.DateTimeFormat('de-DE', {
+  const formatted = new Intl.DateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'long',
     ...(y !== currentYear ? { year: 'numeric' } : {}),
   }).format(dt);
 
-  if (diff === 0) return { badge: 'Heute', formatted };
-  if (diff === 1) return { badge: 'Gestern', formatted };
-  if (diff === 2) return { badge: 'Vorgestern', formatted };
-  return { badge: null, formatted };
+  const isToday = diff === 0;
+  if (isToday) return { badge: lang === 'en' ? 'Today' : 'Heute', formatted, isToday: true };
+  if (diff === 1) return { badge: lang === 'en' ? 'Yesterday' : 'Gestern', formatted, isToday: false };
+  if (diff === 2) return { badge: lang === 'en' ? '2 days ago' : 'Vorgestern', formatted, isToday: false };
+  return { badge: null, formatted, isToday: false };
 }

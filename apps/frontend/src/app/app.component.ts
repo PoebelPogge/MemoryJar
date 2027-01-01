@@ -1,19 +1,21 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_VERSION } from '@memoryjar/shared-types';
 import { ForestBackdropComponent } from './components/forest-backdrop.component';
+import { LanguageService } from './core/language.service';
 
 @Component({
   selector: 'mj-root',
   standalone: true,
-  imports: [RouterOutlet, ForestBackdropComponent],
+  imports: [RouterOutlet, ForestBackdropComponent, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mj-forest-backdrop />
     <router-outlet />
     <span
       class="app-version-badge"
-      [attr.aria-label]="'Version ' + version"
+      [attr.aria-label]="'brand.version' | transloco: { version: version }"
       [title]="'MemoryJar v' + version"
     >
       v{{ version }}
@@ -52,6 +54,15 @@ import { ForestBackdropComponent } from './components/forest-backdrop.component'
   ],
 })
 export class AppComponent {
+  private readonly langService?: LanguageService;
   readonly version = APP_VERSION;
+
+  constructor() {
+    try {
+      this.langService = inject(LanguageService);
+    } catch {
+      // Direct instantiation in unit tests without injection context
+    }
+  }
 }
 
